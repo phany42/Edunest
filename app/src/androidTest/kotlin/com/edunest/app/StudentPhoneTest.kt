@@ -34,7 +34,11 @@ class StudentPhoneTest {
         phone.device.pressHome()
     }
 
-    private fun startLesson() = phone.onMain { phone.focus.start("Maths") }
+    private fun startLesson() {
+        // The test runner closes the screen of the test before this one, and closing EduNest ends a lesson.
+        Thread.sleep(2_000)
+        phone.onMain { phone.focus.start("Maths") }
+    }
 
     @Test
     fun openingALessonLocksTheSocialApp() {
@@ -47,8 +51,8 @@ class StudentPhoneTest {
         assertTrue(phone.sees("Learning with everything else switched off", 30_000))
         phone.screenshot("landing")
         // A slow test phone can show the page a moment before it reacts to taps.
-        var tries = 0
-        do phone.tap("Look around as a sample student") while (!phone.sees("Practice version", 4_000) && ++tries < 4)
+        phone.tap("Look around as a sample student")
+        if (!phone.sees("Practice version", 20_000)) phone.tap("Look around as a sample student")
         assertTrue(phone.sees("Practice version"))
         Thread.sleep(3_000)
         phone.screenshot("home")
@@ -116,7 +120,7 @@ class StudentPhoneTest {
 
         // Going straight into the next lesson must not leave the phone silent for good.
         phone.endAnyLesson()
-        startLesson()
+        phone.onMain { phone.focus.start("Maths") }
         phone.endAnyLesson()
         Thread.sleep(1_500)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, phone.quietFilter)
@@ -135,15 +139,11 @@ class StudentPhoneTest {
         val message = phone.context.getString(R.string.notification_off_title)
         val sent = phone.context.getSystemService(NotificationManager::class.java).activeNotifications
             .map { it.notification.extras.getString(Notification.EXTRA_TITLE) }
-        val log = phone.device.executeShellCommand("logcat -d -t 3000").lines()
-            .filter { "edunest" in it || "NotificationService" in it || "NotifService" in it }.takeLast(40)
-        assertTrue("Notifications sent: $sent\n${log.joinToString("\n")}", message in sent)
+        assertTrue("Notifications sent: $sent", message in sent)
         phone.device.openNotification()
         val seen = phone.sees(message)
         phone.screenshot("lock-turned-off")
-        val details = phone.device.executeShellCommand("dumpsys notification --noredact").lines()
-            .filter { "edunest" in it || "mIntercept" in it || "mZenMode" in it || "mBypassDnd" in it }
         phone.device.pressBack()
-        assertTrue("Not in the notification list:\n${details.joinToString("\n")}", seen)
+        assertTrue("The notification must show in the list", seen)
     }
 }

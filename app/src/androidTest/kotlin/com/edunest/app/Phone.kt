@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.edunest.app.focus.FocusController
@@ -30,7 +31,12 @@ class Phone {
 
     fun tap(text: String) {
         check(sees(text)) { "\"$text\" is not on screen" }
-        device.findObject(By.textContains(text)).click()
+        try {
+            device.findObject(By.textContains(text)).click()
+        } catch (_: StaleObjectException) {
+            // The page was redrawn between finding the text and tapping it.
+            device.findObject(By.textContains(text))?.click()
+        }
     }
 
     /** Taps a button whose whole label is [text], scrolling down to it first if needed. */
