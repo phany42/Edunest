@@ -3,6 +3,7 @@ import type { ExamSubject, Marks } from "../career/suggest";
 import {
   type CareerResult,
   type Child,
+  type College,
   type Domain,
   type LibraryLink,
   type Opportunity,
@@ -276,11 +277,19 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
       );
       return found.map((link) => ({ ...link, level: link.level || null, subject: link.subject?.name ?? null }));
     },
+    colleges: () =>
+      ask<College[]>(
+        client
+          .from("colleges")
+          .select("id, name:title, city, state, courses, streams, url, source:source_name, checkedOn:checked_on")
+          .eq("published", true)
+          .order("title"),
+      ),
     opportunities: () =>
       ask<Opportunity[]>(
         client
           .from("opportunities")
-          .select("id, kind, title, organisation, eligibility, fee, deadline, url, checkedOn:checked_on")
+          .select("id, kind, title, organisation, eligibility, fee, deadline, url, checkedOn:checked_on, region, sector, stages, publishedOn:published_on")
           .eq("published", true)
           .order("deadline", { nullsFirst: false })
           .order("title"),

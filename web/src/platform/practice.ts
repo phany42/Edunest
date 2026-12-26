@@ -1,3 +1,4 @@
+import { colleges } from "../content/colleges";
 import { courses as content } from "../content/courses";
 import { library, opportunities } from "../content/links";
 import { careerQuestions, markCareerExam } from "./practice/career";
@@ -349,6 +350,7 @@ export function practicePlatform(): PracticePlatform {
     },
 
     library: async () => library,
+    colleges: async () => colleges,
     opportunities: async () => opportunities,
     async savedOpportunities() {
       return new Set(student(read()).saved);

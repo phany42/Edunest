@@ -37,6 +37,23 @@ export type Opportunity = {
   source_name: string;
   checked_on: string;
   published: boolean;
+  region: string;
+  sector: "government" | "private" | null;
+  stages: string[];
+  published_on: string;
+};
+
+export type College = {
+  id: string;
+  title: string;
+  city: string;
+  state: string;
+  courses: string[];
+  streams: string[];
+  url: string;
+  source_name: string;
+  checked_on: string;
+  published: boolean;
 };
 
 export type Subject = { id: number; name: string };

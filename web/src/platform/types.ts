@@ -112,6 +112,24 @@ export type Opportunity = {
   deadline: string | null;
   url: string;
   checkedOn: string;
+  /** All India, or the state it is for. */
+  region: string;
+  sector: "government" | "private" | null;
+  /** Who it is for, such as School or Degree. Empty for everyone. */
+  stages: string[];
+  publishedOn: string;
+};
+export type College = {
+  id: string;
+  name: string;
+  city: string;
+  state: string;
+  courses: string[];
+  /** Streams whose students can join. */
+  streams: Stream[];
+  url: string;
+  source: string;
+  checkedOn: string;
 };
 
 /** The latest career exam of a student. `takenOn` is an ISO time. */
@@ -164,6 +182,7 @@ export interface Platform {
   approveChild(id: string): Promise<void>;
 
   library(): Promise<LibraryLink[]>;
+  colleges(): Promise<College[]>;
   opportunities(): Promise<Opportunity[]>;
   savedOpportunities(): Promise<Set<string>>;
   setSaved(id: string, saved: boolean): Promise<void>;

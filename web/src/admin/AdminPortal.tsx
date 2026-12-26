@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { Content } from "./Content";
 import { Courses } from "./Courses";
 import { AuditLog, Reports } from "./Review";
-import { opportunityEditor, resourceEditor } from "./editors";
+import { collegeEditor, opportunityEditor, resourceEditor } from "./editors";
 import { supabase } from "../supabase";
 import { useRoute } from "../route";
 import { server } from "./server";
@@ -14,6 +14,7 @@ const pages = {
   courses: "Courses",
   library: "Study library",
   opportunities: "Opportunities",
+  colleges: "Colleges",
   students: "Students",
   reports: "Problem reports",
   log: "Change log",
@@ -148,6 +149,7 @@ function Shell() {
         {page === "courses" && <Courses />}
         {page === "library" && <Content editor={resourceEditor} />}
         {page === "opportunities" && <Content editor={opportunityEditor} />}
+        {page === "colleges" && <Content editor={collegeEditor} />}
         {page === "students" && <Students />}
         {page === "reports" && <Reports />}
         {page === "log" && <AuditLog />}

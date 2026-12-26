@@ -1,11 +1,14 @@
 // Writes the starting courses and the career exam in src/content into database migrations.
 import { writeFileSync } from "node:fs";
 import { careerExam } from "../src/content/careerExam.ts";
+import { colleges } from "../src/content/colleges.ts";
 import { courses } from "../src/content/courses.ts";
+import { scholarships } from "../src/content/links.ts";
 
-const text = (value: string | undefined) => (value === undefined ? "null" : `'${value.replaceAll("'", "''")}'`);
-const migration = (name: string, lines: string[], from = "courses") => {
-  const heading = `-- Made by web/scripts/content-sql.ts from web/src/content/${from}.ts. Do not edit by hand.`;
+const text = (value: string | null | undefined) => (value == null ? "null" : `'${value.replaceAll("'", "''")}'`);
+const list = (values: readonly string[]) => `array[${values.map(text).join(", ")}]::text[]`;
+const migration = (name: string, lines: string[], from = "courses.ts") => {
+  const heading = `-- Made by web/scripts/content-sql.ts from web/src/content/${from}. Do not edit by hand.`;
   writeFileSync(new URL(`../../supabase/migrations/${name}.sql`, import.meta.url), [heading, "", ...lines].join("\n") + "\n");
 };
 
@@ -48,4 +51,23 @@ const exam = [
     .map((q, i) => `    (${text(q.subject)}, ${i}, ${text(q.prompt)}, array[${q.options.map(text).join(", ")}], ${q.answer}, ${text(q.why)})`)
     .join(",\n") + ";",
 ];
-migration("20261227120100_career_questions", exam, "careerExam");
+migration("20261227120100_career_questions", exam, "careerExam.ts");
+
+const openings = [
+  "insert into public.colleges (title, city, state, courses, streams, url, source_name, checked_on, published) values",
+  colleges
+    .map(({ name, city, state, courses, streams, url, source, checkedOn }) => {
+      const [title, town, area, link, from, checked] = [name, city, state, url, source, checkedOn].map(text);
+      return `    (${[title, town, area, list(courses), list(streams), link, from, checked].join(", ")}, true)`;
+    })
+    .join(",\n") + ";",
+  "",
+  "insert into public.opportunities (kind, title, organisation, eligibility, fee, deadline, url, source_name, checked_on, region, stages, published_on, published) values",
+  scholarships
+    .map((o) => {
+      const facts = [o.kind, o.title, o.organisation, o.eligibility, o.fee, o.deadline, o.url, o.organisation, o.checkedOn, o.region].map(text);
+      return `    (${[...facts, list(o.stages), text(o.publishedOn)].join(", ")}, true)`;
+    })
+    .join(",\n") + ";",
+];
+migration("20261227130100_starting_colleges", openings, "colleges.ts and links.ts");

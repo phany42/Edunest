@@ -40,6 +40,7 @@ test("the exam has 6 sound questions for each subject", () => {
 
 /** Answers the questions of a page of the exam, rightly only for the subjects given. */
 async function answerPage(page: Page, right: string[]) {
+  await expect(page.getByRole("group")).toHaveCount(6);
   for (const group of await page.getByRole("group").all()) {
     const prompt = (await group.locator("legend").textContent())!.replace(/^\d+\. /, "");
     const question = careerExam.find((q) => q.prompt === prompt)!;
@@ -74,4 +75,49 @@ test("the result explains itself and closes no door", async ({ page }) => {
   await page.getByRole("link", { name: "Take it again" }).click();
   await expect(page.getByRole("heading", { name: "Maths" })).toBeVisible();
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+});
+
+test("a path leads from stream to degrees, exams, colleges and scholarships", async ({ page }) => {
+  await asSampleStudent(page);
+  await page.goto("/#/career");
+  await page.getByRole("link", { name: /^BiPC/ }).click();
+  await expect(page.getByRole("heading", { name: "BiPC", level: 1 })).toBeVisible();
+  await expect(page.getByText("Biology, Physics, Chemistry")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Degrees" }).getByText("MBBS")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Entrance exams" }).getByRole("link", { name: /NEET/ })).toHaveAttribute("href", /^https:/);
+  const colleges = page.getByRole("region", { name: "Colleges" });
+  await expect(colleges.getByRole("heading", { name: "AIIMS Mangalagiri" })).toBeVisible();
+  await expect(colleges.getByRole("heading", { name: "IIT Hyderabad" })).toHaveCount(0);
+  await page.getByRole("link", { name: "See scholarships" }).click();
+  await expect(page.getByRole("button", { name: "Scholarships", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("science students also see commerce degrees", async ({ page }) => {
+  await asSampleStudent(page);
+  await page.goto("/#/career/paths/MPC");
+  await expect(page.getByRole("region", { name: "Degrees" }).getByText("BBA", { exact: true })).toBeVisible();
+});
+
+test("scholarships filter by region", async ({ page }) => {
+  await asSampleStudent(page);
+  await page.goto("/#/career/openings/scholarship");
+  const names = page.locator(".links h2");
+  await expect(names.filter({ hasText: "Telangana ePASS" })).toBeVisible();
+  await page.getByRole("group", { name: "Region" }).getByRole("button", { name: "Andhra Pradesh" }).click();
+  await expect(names.filter({ hasText: "Jnanabhumi" })).toBeVisible();
+  await expect(names.filter({ hasText: "Telangana ePASS" })).toHaveCount(0);
+  // What is open to all of India is open to a student of Andhra Pradesh too.
+  await expect(names.filter({ hasText: "INSPIRE" })).toBeVisible();
+});
+
+test("every outside fact shows its source and date", async ({ page }) => {
+  await asSampleStudent(page);
+  for (const name of ["paths/MPC", "paths/BiPC", "paths/MBiPC", "paths/MEC", "paths/CEC", "paths/other", "openings"]) {
+    await page.goto(`/#/career/${name}`);
+    await expect(page.locator(".links li").first()).toBeVisible();
+    for (const item of await page.locator(".links li").all()) {
+      await expect(item, name).toContainText(/Checked \d+ \w+ 2026/);
+      await expect(item.getByRole("link").first()).toHaveAttribute("href", /^https:/);
+    }
+  }
 });

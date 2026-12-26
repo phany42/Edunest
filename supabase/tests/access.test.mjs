@@ -361,6 +361,28 @@ test('career answers never leave before marking, and one result is kept', async 
   await refused(null, 'select career_questions()')
 })
 
+test('students read published colleges only, admins manage them and changes are logged', async () => {
+  const shown = await as(QUIET, 'select * from colleges')
+  assert.ok(shown.length >= 10)
+  const [{ id: made }] = await as(ADMIN, `insert into colleges (title, city, state, courses, streams, url, source_name, checked_on)
+    values ('Draft college', 'Guntur', 'Andhra Pradesh', '{B.A.}', '{CEC}', 'https://example.com', 'Example', '2026-12-26') returning id`)
+  assert.equal((await as(QUIET, 'select * from colleges')).length, shown.length)
+  assert.equal((await as(ADMIN, 'select * from colleges')).length, shown.length + 1)
+  await assert.rejects(as(ADMIN, `update colleges set streams = '{Magic}' where id = $1`, [made]), 'an unknown stream')
+  assert.equal((await as(QUIET, "update colleges set title = 'Hacked' returning id")).length, 0)
+  await as(ADMIN, 'delete from colleges where id = $1', [made])
+  const log = await as(ADMIN, "select action from admin_audit_logs where table_name = 'colleges' order by id")
+  assert.deepEqual(log.map((l) => l.action), ['INSERT', 'DELETE'])
+  await refused(null, 'select * from colleges')
+})
+
+test('openings say where they are for, and every link is safe', async () => {
+  const rows = await as(QUIET, 'select * from opportunities')
+  assert.ok(rows.filter((r) => r.kind === 'scholarship').length >= 8)
+  assert.ok(rows.every((r) => r.region && r.published_on && r.url.startsWith('https://')))
+  await assert.rejects(as(ADMIN, "update opportunities set sector = 'secret'"), 'an unknown sector')
+})
+
 test('deleting an account removes everything about it', async () => {
   await as(ASHA, 'select delete_my_account()')
   for (const table of ['students', 'study_sessions', 'study_times', 'content_reports']) {

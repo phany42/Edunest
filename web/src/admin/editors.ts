@@ -1,10 +1,11 @@
-import { type Opportunity, type Resource, type Subject, rows, server, today } from "./server";
+import { streams } from "../career/suggest";
+import { type College, type Opportunity, type Resource, type Subject, rows, server, today } from "./server";
 
 export type Field = {
   name: string;
   label: string;
   help?: string;
-  type?: "text" | "url" | "date" | "long" | "choice" | "yes-no";
+  type?: "text" | "url" | "date" | "long" | "choice" | "yes-no" | "list";
   choices?: { value: string; label: string }[];
   required?: boolean;
   max?: number;
@@ -12,10 +13,10 @@ export type Field = {
   when?: (values: Record<string, string>) => boolean;
 };
 
-export type Item = (Resource | Opportunity) & { id: string; title: string; published: boolean };
+export type Item = (Resource | Opportunity | College) & { id: string; title: string; published: boolean };
 
 export type Editor = {
-  table: "resources" | "opportunities";
+  table: "resources" | "opportunities" | "colleges";
   /** What one item is called, as in "Add a lesson". */
   one: string;
   load: () => Promise<{ items: Item[]; fields: Field[] }>;
@@ -101,6 +102,15 @@ export const opportunityEditor: Editor = {
       { ...link, required: true },
       { name: "deadline", label: "Apply by", help: "Leave empty if the site has several dates", type: "date" },
       { name: "eligibility", label: "Who can apply", type: "long" },
+      { name: "region", label: "Region", help: "All India, or a state such as Telangana", required: true },
+      {
+        name: "sector",
+        label: "Sector",
+        type: "choice",
+        choices: [{ value: "", label: "Not a job" }, { value: "government", label: "Government" }, { value: "private", label: "Private" }],
+      },
+      { name: "stages", label: "For whom", help: "School, Diploma, Degree or Graduate, with commas between. Empty for everyone.", type: "list" },
+      { name: "published_on", label: "Published on", help: "The day it came out. New government jobs show in the daily popup.", type: "date", required: true },
       { name: "location", label: "Location" },
       { name: "fee", label: "Fee", help: "Only list opportunities that are free, or say the exact official fee" },
       ...source,
@@ -116,4 +126,29 @@ export const opportunityEditor: Editor = {
     const deadline = (item as Opportunity).deadline;
     return deadline && deadline < today() ? "The last date has passed, so students no longer see it" : "";
   },
+};
+
+export const collegeEditor: Editor = {
+  table: "colleges",
+  one: "college",
+  numbers: [],
+  async load() {
+    const items = await rows<College[]>(server().from("colleges").select("*").order("title"));
+    const fields: Field[] = [
+      { name: "title", label: "Name", required: true, max: 150 },
+      { name: "city", label: "City", required: true },
+      { name: "state", label: "State", required: true },
+      { name: "courses", label: "Courses", help: "As the college names them, with commas between", type: "list", required: true },
+      { name: "streams", label: "Streams that can join", help: `From ${streams.join(", ")}, with commas between`, type: "list", required: true },
+      { ...link, required: true },
+      ...source,
+      published,
+    ];
+    return { items, fields };
+  },
+  detail: (item) => {
+    const c = item as College;
+    return [c.city, c.state, c.courses.join(", ")].join(", ");
+  },
+  warning: () => "",
 };

@@ -3,7 +3,7 @@ import type { Editor, Field, Item } from "./editors";
 import { rows, server, today } from "./server";
 import { useLoad } from "../useLoad";
 
-/** The list of lessons or opportunities, with a form to add and change them. */
+/** The list of lessons, colleges or opportunities, with a form to add and change them. */
 export function Content({ editor }: { editor: Editor }) {
   const { value, problem, reload } = useLoad(editor.load);
   const [editing, setEditing] = useState<Item | "new" | null>(null);
@@ -74,9 +74,11 @@ function startingValues(fields: Field[], item: Item | null): Record<string, stri
   const from = item as unknown as Record<string, unknown> | null;
   return Object.fromEntries(
     fields.map((field) => {
+      if (from && field.type === "list") return [field.name, (from[field.name] as string[]).join(", ")];
       if (from) return [field.name, from[field.name] == null ? "" : String(from[field.name])];
-      if (field.name === "checked_on") return [field.name, today()];
+      if (field.name === "checked_on" || field.name === "published_on") return [field.name, today()];
       if (field.name === "language") return [field.name, "English"];
+      if (field.name === "region") return [field.name, "All India"];
       if (field.type === "yes-no") return [field.name, "false"];
       return [field.name, field.choices?.[0].value ?? ""];
     }),
@@ -115,11 +117,12 @@ function EditDialog({ title, editor, fields, item, onClose, onSaved }: DialogPro
 
   function save(event: FormEvent) {
     event.preventDefault();
-    const optional = ["url", "body", "class_level", "board", "review_by", "deadline", "subject_id"];
+    const optional = ["url", "body", "class_level", "board", "review_by", "deadline", "subject_id", "sector"];
     const row = Object.fromEntries(
       fields.map((field) => {
         const text = field.when && !field.when(values) ? "" : values[field.name].trim();
         if (field.type === "yes-no") return [field.name, text === "true"];
+        if (field.type === "list") return [field.name, text.split(",").map((part) => part.trim()).filter(Boolean)];
         if (text === "" && optional.includes(field.name)) return [field.name, null];
         return [field.name, editor.numbers.includes(field.name) ? Number(text) : text];
       }),
@@ -205,7 +208,7 @@ function FieldInput({ field, value, onChange }: { field: Field; value: string; o
       ) : (
         <input
           {...shared}
-          type={field.type ?? "text"}
+          type={field.type === "list" ? "text" : (field.type ?? "text")}
           pattern={field.type === "url" ? "https://.+" : undefined}
           title={field.type === "url" ? "Starts with https://" : undefined}
           maxLength={field.max}

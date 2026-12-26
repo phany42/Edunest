@@ -1448,7 +1448,7 @@ fieldset.question {
   background: #fff;
   border-radius: 10px;
 }
-.fits li:first-child a {
+.fits:not(.plain) li:first-child a {
   color: #fff;
   background: var(--peacock);
 }
@@ -1457,4 +1457,29 @@ fieldset.question {
 }
 .fits strong {
   font-size: 1.25rem;
+}
+.degrees {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 0 28px;
+  margin: 14px 0;
+  list-style: none;
+}
+.degrees li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-content: start;
+  padding: 14px 0;
+  border-top: 2px solid var(--lagoon);
+}
+.degrees span,
+.degrees p {
+  color: var(--slate);
+}
+.degrees p {
+  grid-column: 1 / -1;
+}
+section > .links {
+  margin-top: 14px;
 }

@@ -1,16 +1,19 @@
+import { streamNames } from "../career/streams";
+import { type Stream, streams, suggest } from "../career/suggest";
 import { platform } from "../platform";
 import type { Me } from "../platform/types";
-import { suggest } from "../career/suggest";
 import { Loaded } from "../ui";
 import { useLoad } from "../useLoad";
 import { CareerExam, CareerResult } from "./CareerExam";
 import { Openings } from "./Openings";
+import { OtherPaths, PathPage } from "./Path";
 
 export function Career({ me, parts }: { me: Me; parts: string[] }) {
-  const [page] = parts;
+  const [page, name] = parts;
   if (page === "exam") return <CareerExam me={me} />;
   if (page === "result") return <CareerResult />;
-  if (page === "openings") return <Openings />;
+  if (page === "openings") return <Openings key={name} start={name} />;
+  if (page === "paths") return streams.includes(name as Stream) ? <PathPage stream={name as Stream} /> : <OtherPaths />;
   return <Guidance />;
 }
 
@@ -37,9 +40,30 @@ function Guidance() {
         )}
       </Loaded>
       <section>
+        <h2>Look at a path</h2>
+        <ul className="fits plain">
+          {streams.map((stream) => (
+            <li key={stream}>
+              <a href={`#/career/paths/${stream}`}>
+                <strong>{stream}</strong>
+                <span>{streamNames[stream]}</span>
+              </a>
+            </li>
+          ))}
+          <li>
+            <a href="#/career/paths/other">
+              <strong>Other</strong>
+              <span>Polytechnic and ITI</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+      <section>
         <h2>Scholarships, internships and jobs</h2>
         <p>
-          <a href="#/career/openings">See what is open</a>
+          <a className="button" href="#/career/openings">
+            See what is open
+          </a>
         </p>
       </section>
     </>

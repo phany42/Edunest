@@ -20,26 +20,107 @@ export const library: LibraryLink[] = [
   checkedOn: "2026-12-26",
 }));
 
+type Listed = Omit<Opportunity, "id" | "fee" | "checkedOn" | "publishedOn">;
+const nsp = "https://scholarships.gov.in/";
+
+/** Added by the migration that also adds colleges. Run `npm run content` after a change. */
+export const scholarships: Opportunity[] = (
+  [
+    {
+      title: "PM-USP Central Sector Scholarship",
+      organisation: "Ministry of Education",
+      eligibility: "College students in the top 20 percent of their Class 12 board, with a family income up to ₹4.5 lakh. ₹12,000 a year at first.",
+      deadline: "2026-12-31",
+      url: nsp,
+      region: "All India",
+      stages: ["Degree"],
+    },
+    {
+      title: "National Means-cum-Merit Scholarship",
+      organisation: "Ministry of Education",
+      eligibility: "For Classes 9 to 12 in government and aided schools, after a test in Class 8. Family income up to ₹3.5 lakh. ₹12,000 a year.",
+      deadline: null,
+      url: nsp,
+      region: "All India",
+      stages: ["School"],
+    },
+    {
+      title: "PM YASASVI Top Class Education in Schools",
+      organisation: "Ministry of Social Justice and Empowerment",
+      eligibility: "School students from OBC, EBC and DNT families. Read the rules on the portal.",
+      deadline: null,
+      url: nsp,
+      region: "All India",
+      stages: ["School"],
+    },
+    {
+      title: "AICTE Pragati Scholarship for girls",
+      organisation: "AICTE",
+      eligibility: "Girls in the first year of an approved technical degree or diploma, with a family income under ₹8 lakh. ₹50,000 a year.",
+      deadline: null,
+      url: nsp,
+      region: "All India",
+      stages: ["Diploma", "Degree"],
+    },
+    {
+      title: "INSPIRE Scholarship",
+      organisation: "Department of Science and Technology",
+      eligibility: "Students of basic science degrees in the top 1 percent of their Class 12 board, or with a high JEE or NEET rank. ₹80,000 a year.",
+      deadline: null,
+      url: "https://online-inspire.gov.in/account/faq",
+      region: "All India",
+      stages: ["Degree"],
+    },
+    {
+      title: "Jnanabhumi scholarships",
+      organisation: "Government of Andhra Pradesh",
+      eligibility: "Help with fees and living costs for students of Andhra Pradesh. Income and attendance rules apply, so read them on the site.",
+      deadline: null,
+      url: "https://jnanabhumi.ap.gov.in",
+      region: "Andhra Pradesh",
+      stages: ["School", "Diploma", "Degree"],
+    },
+    {
+      title: "Telangana ePASS scholarships",
+      organisation: "Government of Telangana",
+      eligibility: "Scholarships before and after Class 10 for students of Telangana. Read who can apply on the site.",
+      deadline: null,
+      url: "https://telanganaepass.cgg.gov.in/",
+      region: "Telangana",
+      stages: ["School", "Diploma", "Degree"],
+    },
+  ] as Omit<Listed, "kind" | "sector">[]
+).map((item) => listed({ ...item, kind: "scholarship", sector: null }));
+
 export const opportunities: Opportunity[] = [
-  {
-    kind: "scholarship" as const,
-    title: "National Scholarship Portal",
-    organisation: "Government of India",
-    eligibility: "Central and state scholarships. Check each scheme on the portal.",
-    url: "https://scholarships.gov.in/",
-  },
-  {
-    kind: "job" as const,
-    title: "National Career Service",
-    organisation: "Ministry of Labour and Employment",
-    eligibility: "Jobs, job fairs and career guidance for all job seekers.",
-    url: "https://www.ncs.gov.in/",
-  },
-  {
-    kind: "internship" as const,
-    title: "National Internship Portal",
-    organisation: "AICTE, Ministry of Education",
-    eligibility: "Government and private internships for students. Check each listing on the portal.",
-    url: "https://internship.aicte-india.org/",
-  },
-].map((item) => ({ ...item, id: item.title, fee: "Free", deadline: null, checkedOn: "2026-12-26" }));
+  ...scholarships,
+  ...(
+    [
+      {
+        kind: "scholarship",
+        title: "National Scholarship Portal",
+        organisation: "Government of India",
+        eligibility: "Central and state scholarships. Check each scheme on the portal.",
+        url: nsp,
+      },
+      {
+        kind: "job",
+        title: "National Career Service",
+        organisation: "Ministry of Labour and Employment",
+        eligibility: "Jobs, job fairs and career guidance for all job seekers.",
+        url: "https://www.ncs.gov.in/",
+      },
+      {
+        kind: "internship",
+        title: "National Internship Portal",
+        organisation: "AICTE, Ministry of Education",
+        eligibility: "Government and private internships for students. Check each listing on the portal.",
+        url: "https://internship.aicte-india.org/",
+      },
+    ] as const
+  ).map((item) => listed({ ...item, deadline: null, region: "All India", sector: null, stages: [] })),
+];
+
+function listed(item: Listed): Opportunity {
+  return { ...item, id: item.title, fee: "Free", checkedOn: "2026-12-26", publishedOn: "2026-12-26" };
+}
