@@ -31,8 +31,8 @@ class SessionNotifications(private val context: Context) {
         )
     }
 
-    fun running(subject: String): Notification = base(CHANNEL_RUNNING)
-        .setContentTitle(context.getString(R.string.notification_title, subject))
+    fun running(): Notification = base(CHANNEL_RUNNING)
+        .setContentTitle(context.getString(R.string.notification_title))
         .setContentText(context.getString(R.string.notification_body))
         .setOngoing(true)
         .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)

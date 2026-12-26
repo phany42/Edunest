@@ -88,7 +88,7 @@ class SiteView(
         }
 
         @JavascriptInterface
-        fun startLearning(subject: String) = activity.runOnUiThread { focus.start(subject.take(40)) }
+        fun startLearning(subject: String) = activity.runOnUiThread { focus.start(180) }
 
         @JavascriptInterface
         fun stopLearning() = activity.runOnUiThread(focus::stop)

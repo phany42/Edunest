@@ -1,5 +1,8 @@
 package com.edunest.app
 
+import android.app.ActivityManager
+import android.app.ActivityManager.LOCK_TASK_MODE_NONE
+import android.app.admin.DevicePolicyManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
@@ -19,7 +22,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.webkit.WebViewCompat
 import com.edunest.app.ui.AppsScreen
 import com.edunest.app.ui.EduNestTheme
@@ -28,6 +34,9 @@ import com.edunest.app.ui.SetupScreen
 import com.edunest.app.ui.UpdateScreen
 import com.edunest.app.web.PhoneScreens
 import com.edunest.app.web.SiteView
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity(), PhoneScreens {
     private enum class Screen { SITE, SETUP, APPS }
@@ -43,6 +52,7 @@ class MainActivity : ComponentActivity(), PhoneScreens {
         val dark = android.graphics.Color.TRANSPARENT
         enableEdgeToEdge(SystemBarStyle.light(dark, dark), SystemBarStyle.light(dark, dark))
         super.onCreate(savedInstanceState)
+        stayWhileStudying()
         if (browserVersion() < OLDEST_BROWSER) {
             setContent { EduNestTheme { UpdateScreen(onUpdate = ::updateBrowser) } }
             return
@@ -64,6 +74,19 @@ class MainActivity : ComponentActivity(), PhoneScreens {
                 BackHandler {
                     if (screen != Screen.SITE) closeScreen() else if (!site.back()) moveTaskToBack(true)
                 }
+            }
+        }
+    }
+
+    /** On a school-managed phone the student stays in EduNest until study time is over. */
+    private fun stayWhileStudying() = lifecycleScope.launch {
+        repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            focus.state.map { it.session != null }.distinctUntilChanged().collect { studying ->
+                val stays = getSystemService(ActivityManager::class.java).lockTaskModeState != LOCK_TASK_MODE_NONE
+                // Without the school's permission this would only pin the screen, so it is never called then.
+                val mayStay = getSystemService(DevicePolicyManager::class.java).isLockTaskPermitted(packageName)
+                if (studying && mayStay && !stays) startLockTask()
+                if (!studying && stays) stopLockTask()
             }
         }
     }

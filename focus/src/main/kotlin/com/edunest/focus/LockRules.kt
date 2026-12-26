@@ -36,13 +36,16 @@ object LockRules {
         "com.eterno.shortvideos",
     )
 
-    /** Whether [app] is locked during lessons. [choices] holds what the student switched by hand. */
+    /** Social apps and games. These always lock while studying. */
+    fun isDistraction(app: InstalledApp): Boolean = app.isSocialOrGame || app.packageName in KNOWN_DISTRACTIONS
+
+    /** Everything is locked while studying, except useful apps that the student allowed (`false` in [choices]). */
     fun isLocked(app: InstalledApp, essentials: Set<String>, choices: Map<String, Boolean>): Boolean {
         if (app.packageName in essentials) return false
-        return choices[app.packageName] ?: (app.isSocialOrGame || app.packageName in KNOWN_DISTRACTIONS)
+        return isDistraction(app) || choices[app.packageName] != false
     }
 
-    /** The apps to lock for a whole lesson. Phone, Settings, the home screen and EduNest are never included. */
+    /** The apps to lock for the whole study time. Phone, Settings, the home screen and EduNest are never included. */
     fun appsToLock(
         installed: List<InstalledApp>,
         essentials: Set<String>,

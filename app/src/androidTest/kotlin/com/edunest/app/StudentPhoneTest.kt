@@ -19,6 +19,8 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import org.junit.runner.RunWith
 
+private const val COVER = "Study time is on"
+
 /** Runs on an emulator with the setup permissions already allowed, with the practice version of the website inside. */
 @RunWith(AndroidJUnit4::class)
 class StudentPhoneTest {
@@ -38,7 +40,40 @@ class StudentPhoneTest {
     private fun startLesson() {
         // The test runner closes the screen of the test before this one, and closing EduNest ends a lesson.
         Thread.sleep(2_000)
-        phone.onMain { phone.focus.start("Maths") }
+        phone.onMain { phone.focus.start(30) }
+    }
+
+    @Test
+    fun theHomeScreenIsCovered() {
+        phone.openEduNest()
+        startLesson()
+        phone.device.pressHome()
+        assertTrue(phone.sees(COVER))
+        assertTrue(phone.sees("30 minutes left"))
+        phone.tap("Back to studying")
+        Thread.sleep(3_000)
+        assertFalse(phone.sees(COVER, 1_000))
+        assertEquals(phone.context.packageName, phone.device.currentPackageName)
+        assertTrue("Study time goes on", phone.focus.leftMs() > 0)
+    }
+
+    @Test
+    fun holdingEndsStudyTime() {
+        startLesson()
+        phone.hold("Hold to end study time", 3_500)
+        Thread.sleep(1_000)
+        assertEquals(0L, phone.focus.leftMs())
+        phone.open(SOCIAL_APP)
+        assertTrue(phone.sees("Endless feed"))
+    }
+
+    @Test
+    fun aShortTapDoesNotEndIt() {
+        startLesson()
+        phone.tap("Hold to end study time")
+        Thread.sleep(3_500)
+        assertTrue(phone.focus.leftMs() > 0)
+        assertTrue(phone.sees(COVER))
     }
 
     @Test
@@ -71,16 +106,14 @@ class StudentPhoneTest {
         phone.screenshot("lesson")
         assertNotNull("The lesson locks other apps", phone.focus.state.value.session)
 
-        phone.device.pressHome()
         phone.open(SOCIAL_APP)
-        assertTrue(phone.sees("Test social app is locked"))
+        assertTrue(phone.sees(COVER))
         phone.screenshot("locked")
-        phone.tap("Go to home screen")
         assertFalse(phone.sees("Endless feed", 2_000))
         phone.open(SOCIAL_APP)
-        assertTrue("Opening it a second time must lock again", phone.sees("Test social app is locked"))
+        assertFalse("Opening it a second time must lock again", phone.sees("Endless feed", 4_000))
 
-        phone.tap("Back to the lesson")
+        phone.tap("Back to studying")
         assertTrue("The student is told that they left", phone.sees("You left the lesson"))
         phone.tap("Finish studying")
         assertTrue(phone.sees("Your other apps are open again"))
@@ -89,7 +122,7 @@ class StudentPhoneTest {
 
         phone.open(SOCIAL_APP)
         assertTrue("The app must open normally afterwards", phone.sees("Endless feed"))
-        assertFalse(phone.sees("is locked", 2_000))
+        assertFalse(phone.sees(COVER, 2_000))
     }
 
     @Test
@@ -97,7 +130,7 @@ class StudentPhoneTest {
         phone.open(SOCIAL_APP)
         assertTrue(phone.sees("Endless feed"))
         startLesson()
-        assertTrue(phone.sees("Test social app is locked"))
+        assertTrue(phone.sees(COVER))
     }
 
     @Test
@@ -105,16 +138,24 @@ class StudentPhoneTest {
         val youTube = "com.google.android.youtube"
         assumeTrue(phone.context.packageManager.getLaunchIntentForPackage(youTube) != null)
         startLesson()
+        // Settings is never covered, so the cover that shows next is the one for YouTube.
+        openSettings()
+        Thread.sleep(2_000)
+        assertFalse(phone.sees(COVER, 1_000))
         phone.open(youTube)
-        assertTrue(phone.sees("YouTube is locked"))
+        assertTrue(phone.sees(COVER))
     }
 
     @Test
     fun settingsStayOpen() {
         startLesson()
-        phone.device.executeShellCommand("am start -a ${Settings.ACTION_SETTINGS}")
-        assertFalse(phone.sees("is locked", 4_000))
+        openSettings()
+        Thread.sleep(2_000)
+        assertFalse(phone.sees(COVER, 4_000))
+        assertTrue(phone.focus.leftMs() > 0)
     }
+
+    private fun openSettings() = phone.device.executeShellCommand("am start -a ${Settings.ACTION_SETTINGS}")
 
     @Test
     fun notificationsAreSilentOnlyDuringTheLesson() {
@@ -127,7 +168,7 @@ class StudentPhoneTest {
 
         // Going straight into the next lesson must not leave the phone silent for good.
         phone.endAnyLesson()
-        phone.onMain { phone.focus.start("Maths") }
+        phone.onMain { phone.focus.start(30) }
         phone.endAnyLesson()
         Thread.sleep(1_500)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, phone.quietFilter)

@@ -4,15 +4,15 @@
 
     <!-- Setup -->
     <string name="setup_title">Set up distraction-free mode</string>
-    <string name="setup_body">Android asks you to allow these yourself. EduNest uses them only while a lesson is open.</string>
+    <string name="setup_body">Android asks you to allow these yourself. EduNest uses them only while you study.</string>
     <string name="setup_usage">Usage access</string>
-    <string name="setup_usage_why">To notice when a locked app is opened. EduNest never sees what is inside it.</string>
+    <string name="setup_usage_why">To notice when another app is opened. EduNest never sees what is inside it.</string>
     <string name="setup_overlay">Display over other apps</string>
-    <string name="setup_overlay_why">To cover a locked app with the lock screen.</string>
+    <string name="setup_overlay_why">To cover other apps and the home screen while you study.</string>
     <string name="setup_dnd">Do Not Disturb access</string>
     <string name="setup_dnd_why">To silence notifications. Calls and alarms still come through.</string>
     <string name="setup_notifications">Notifications</string>
-    <string name="setup_notifications_why">To show that a lesson is open and other apps are locked.</string>
+    <string name="setup_notifications_why">To show that study time is on and other apps are locked.</string>
     <string name="setup_allow">Allow</string>
     <string name="setup_allowed">Allowed</string>
     <string name="setup_restricted">If Android says the setting is restricted, open EduNest\'s app info, tap the three dots at the top, choose “Allow restricted settings”, then try again.</string>
@@ -20,23 +20,27 @@
     <string name="setup_continue">Continue</string>
 
     <!-- Apps -->
-    <string name="apps_title">Apps to lock</string>
-    <string name="apps_body">These lock while a lesson is open. Phone and Settings always stay open.</string>
+    <string name="apps_title">Apps you may use while studying</string>
+    <string name="apps_body">Everything else stays locked until your study time is over. Phone, Clock and Settings always stay open. Social apps and games cannot be allowed.</string>
     <string name="back">Back</string>
 
     <!-- Lock screen -->
-    <string name="lock_title">%1$s is locked</string>
-    <string name="lock_body">You have a lesson open. To use this app, finish studying in EduNest first.</string>
-    <string name="lock_back">Back to the lesson</string>
-    <string name="lock_home">Go to home screen</string>
+    <string name="lock_title">Study time is on</string>
+    <plurals name="lock_body">
+        <item quantity="one">%1$d minute left. Your other apps open again after that.</item>
+        <item quantity="other">%1$d minutes left. Your other apps open again after that.</item>
+    </plurals>
+    <string name="lock_back">Back to studying</string>
+    <string name="lock_end">Hold to end study time</string>
+    <string name="lock_keep_holding">Keep holding</string>
 
     <!-- Notifications -->
-    <string name="channel_session">Lesson open</string>
+    <string name="channel_session">Study time</string>
     <string name="channel_off">Lock turned off</string>
-    <string name="notification_title">Studying %1$s</string>
+    <string name="notification_title">Study time is on</string>
     <string name="notification_body">Other apps are locked until you finish.</string>
     <string name="notification_off_title">The app lock stopped</string>
-    <string name="notification_off_body">A permission was turned off, so other apps are open during your lesson.</string>
+    <string name="notification_off_body">A permission was turned off, so other apps are open while you study.</string>
 
     <!-- Website inside the app -->
     <string name="no_browser">No app on this phone can open this link.</string>

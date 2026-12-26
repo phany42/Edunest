@@ -21,8 +21,7 @@ data class FocusState(
 )
 
 /**
- * Locks other apps while a lesson is open. The website inside the app counts the study time. This only starts and
- * ends the lock. Used from the main thread only.
+ * Locks other apps for the time the student chose. The website inside the app counts what was studied. Used from the main thread only.
  */
 class FocusController(private val context: Context) {
     private val store = FocusStore(context)
@@ -33,10 +32,9 @@ class FocusController(private val context: Context) {
     val state: StateFlow<FocusState> = _state.asStateFlow()
 
     /** Does nothing until the student has allowed the lock in Android's settings. */
-    fun start(subject: String) {
+    fun start(minutes: Int) {
         if (_state.value.session != null || !Permissions.canLock(context)) return
         val session = FocusSession(
-            subject = subject,
             lockedApps = LockRules.appsToLock(
                 InstalledApps.list(context),
                 InstalledApps.essentials(context),
@@ -44,14 +42,26 @@ class FocusController(private val context: Context) {
             ),
             startedElapsed = SystemClock.elapsedRealtime(),
             bootCount = bootCount(),
+            plannedMs = (minutes * 60_000L).coerceIn(60_000L, FocusSession.MAX_MS),
         )
         store.session = session
-        _state.update { it.copy(session = session) }
+        // The lock comes first, because the screen reacts to the new state at once.
         beginLock(session)
+        _state.update { it.copy(session = session) }
         startService()
     }
 
-    /** Picks the lock up again after Android closed the app during a lesson, or ends it if it has run out. */
+    fun extend(minutes: Int) {
+        val session = _state.value.session?.extendedBy(minutes * 60_000L) ?: return
+        store.session = session
+        _state.update { it.copy(session = session) }
+        setEndAlarm(session)
+    }
+
+    /** 0 when the student is not in study mode. */
+    fun leftMs(): Long = _state.value.session?.leftMs(SystemClock.elapsedRealtime()) ?: 0
+
+    /** Picks the lock up again after Android closed the app while studying, or ends it if it has run out. */
     fun resumeIfNeeded() {
         val session = _state.value.session ?: return
         if (isOver(session)) {
@@ -98,17 +108,19 @@ class FocusController(private val context: Context) {
     }
 
     private fun beginLock(session: FocusSession) {
-        val appLock = if (ManagedAppLock.isAvailable(context)) ManagedAppLock(context) else OverlayAppLock(context)
+        val appLock = if (ManagedAppLock.isAvailable(context)) ManagedAppLock(context) else OverlayAppLock(context, onEnd = ::stop)
         lock = appLock
         appLock.start(session)
         quiet.start()
-        // Unlocks the apps at the limit even if the phone is asleep or the service was closed.
-        alarms().setAndAllowWhileIdle(
-            AlarmManager.ELAPSED_REALTIME_WAKEUP,
-            session.startedElapsed + FocusSession.MAX_MS,
-            endAlarmIntent(),
-        )
+        setEndAlarm(session)
     }
+
+    /** Unlocks the apps on time even if the phone is asleep or the service was closed. */
+    private fun setEndAlarm(session: FocusSession) = alarms().setAndAllowWhileIdle(
+        AlarmManager.ELAPSED_REALTIME_WAKEUP,
+        session.startedElapsed + session.plannedMs,
+        endAlarmIntent(),
+    )
 
     private fun startService() =
         ContextCompat.startForegroundService(context, Intent(context, FocusService::class.java))

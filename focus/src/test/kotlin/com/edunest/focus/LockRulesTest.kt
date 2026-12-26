@@ -15,14 +15,13 @@ class LockRulesTest {
     private fun lock(choices: Map<String, Boolean> = emptyMap()) = LockRules.appsToLock(installed, essentials, choices)
 
     @Test
-    fun `locks social apps, games and the YouTube app`() {
-        assertEquals(setOf(instagram.packageName, game.packageName, youtube.packageName), lock())
-    }
+    fun `everything locks except essentials`() =
+        assertEquals(installed.map { it.packageName }.toSet() - phone.packageName, lock())
 
     @Test
-    fun `student can add or remove apps`() {
-        val choices = mapOf(browser.packageName to true, game.packageName to false)
-        assertEquals(setOf(instagram.packageName, youtube.packageName, browser.packageName), lock(choices))
+    fun `a student can allow a useful app but not a distraction`() {
+        val choices = mapOf(browser.packageName to false, instagram.packageName to false, game.packageName to false)
+        assertEquals(setOf(instagram.packageName, game.packageName, youtube.packageName), lock(choices))
     }
 
     @Test

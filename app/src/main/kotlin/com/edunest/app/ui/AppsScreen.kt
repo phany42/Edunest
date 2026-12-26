@@ -35,11 +35,11 @@ import com.edunest.focus.LockRules
 fun AppsScreen(choices: Map<String, Boolean>, onChoose: (InstalledApp, Boolean) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val essentials = remember { InstalledApps.essentials(context) }
-    // Locked apps are listed first. The order is fixed on opening, so rows do not jump when switched.
+    // Allowed apps are listed first. The order is fixed on opening, so rows do not jump when switched.
     val apps = remember {
         InstalledApps.list(context)
-            .filterNot { it.packageName in essentials }
-            .sortedByDescending { LockRules.isLocked(it, essentials, choices) }
+            .filterNot { it.packageName in essentials || LockRules.isDistraction(it) }
+            .sortedBy { LockRules.isLocked(it, essentials, choices) }
     }
 
     Surface(color = MaterialTheme.colorScheme.background) {
@@ -56,14 +56,14 @@ fun AppsScreen(choices: Map<String, Boolean>, onChoose: (InstalledApp, Boolean) 
                 }
             }
             items(apps, key = { it.packageName }) { app ->
-                AppRow(app, LockRules.isLocked(app, essentials, choices)) { onChoose(app, it) }
+                AppRow(app, !LockRules.isLocked(app, essentials, choices)) { allowed -> onChoose(app, !allowed) }
             }
         }
     }
 }
 
 @Composable
-private fun AppRow(app: InstalledApp, locked: Boolean, onChange: (Boolean) -> Unit) {
+private fun AppRow(app: InstalledApp, allowed: Boolean, onChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val icon = remember(app.packageName) {
         runCatching {
@@ -73,13 +73,13 @@ private fun AppRow(app: InstalledApp, locked: Boolean, onChange: (Boolean) -> Un
     Row(
         Modifier
             .fillMaxWidth()
-            .toggleable(value = locked, role = Role.Switch, onValueChange = onChange)
+            .toggleable(value = allowed, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(40.dp))
         Text(app.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked = locked, onCheckedChange = null)
+        Switch(checked = allowed, onCheckedChange = null)
     }
 }

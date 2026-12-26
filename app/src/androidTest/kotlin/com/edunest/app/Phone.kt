@@ -11,9 +11,13 @@ import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.edunest.app.focus.FocusController
+import java.util.regex.Pattern
 
 const val SOCIAL_APP = "com.instagram.android"
 const val WAIT_MS = 10_000L
+
+/** On the landing page, on a signed-in page, and on the page that asks for a newer WebView. */
+private val PAGE_LOADED = Pattern.compile("(?s).*(everything else switched off|Practice version|One update is needed).*")
 
 /** Helpers for driving the emulator like a student would. */
 class Phone {
@@ -60,6 +64,18 @@ class Phone {
             }
             Thread.sleep(500)
         }
+    }
+
+    /** Opens EduNest and waits for its first page, because loading that page ends any study time. */
+    fun openEduNest() {
+        open(context.packageName)
+        check(device.wait(Until.hasObject(By.text(PAGE_LOADED)), 30_000)) { describe() }
+        Thread.sleep(1_000)
+    }
+
+    fun hold(text: String, ms: Long) {
+        check(sees(text)) { "\"$text\" is not on screen" }
+        device.findObject(By.textContains(text)).click(ms)
     }
 
     /** Taps a button whose whole label is [text], scrolling down to it first if needed. */

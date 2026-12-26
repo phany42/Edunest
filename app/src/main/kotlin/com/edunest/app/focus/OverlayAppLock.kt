@@ -4,14 +4,15 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import com.edunest.app.MainActivity
 import com.edunest.focus.FocusSession
 
-/** For a student's own phone: notices when a locked app comes to the front and covers it. */
-class OverlayAppLock(private val context: Context) : AppLock {
+/** For a student's own phone: notices when a locked app or the home screen comes to the front and covers it. */
+class OverlayAppLock(private val context: Context, private val onEnd: () -> Unit) : AppLock {
     private val usage = context.getSystemService(UsageStatsManager::class.java)
     private val homeScreens = InstalledApps.homeScreens(context)
-    private val screen = LockScreen(context, onBackToStudy = ::openEduNest, onHome = ::openHome)
+    private val screen = LockScreen(context, onBack = ::openEduNest, onEnd = ::end)
 
     private var inFront: String? = null
     private var checkedUntil = 0L
@@ -29,17 +30,19 @@ class OverlayAppLock(private val context: Context) : AppLock {
         updateInFront()
         val app = inFront
         when {
-            app != null && app in session.lockedApps -> {
-                if (screen.showFor(app)) {
-                    // Sends the locked app to the background, which also stops its sound and video.
-                    openHomeBehindLock()
-                }
+            app == null -> Unit
+            app in session.lockedApps -> {
+                screen.show(leftMs(session))
+                // Sends the locked app to the background, which also stops its sound and video.
+                openHomeBehindLock()
             }
-            // The lock screen stays up over the home screen until the student dismisses it, but gives way
-            // to anything else, such as an incoming call.
-            app != null && app !in homeScreens -> screen.hide()
+            app in homeScreens -> screen.show(leftMs(session))
+            // Gives way to anything else, such as an incoming call.
+            else -> screen.hide()
         }
     }
+
+    private fun leftMs(session: FocusSession) = session.leftMs(SystemClock.elapsedRealtime())
 
     override fun stop(session: FocusSession) = screen.hide()
 
@@ -69,9 +72,9 @@ class OverlayAppLock(private val context: Context) : AppLock {
         )
     }
 
-    private fun openHome() {
-        openHomeBehindLock()
-        dismiss()
+    private fun end() {
+        onEnd()
+        openEduNest()
     }
 
     private fun openEduNest() {

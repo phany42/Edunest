@@ -18,7 +18,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Keeps the lock working while the student is outside EduNest with a lesson still open. */
+/** Keeps the lock working while the student is outside EduNest during study time. */
 class FocusService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var loop: Job? = null
@@ -29,7 +29,7 @@ class FocusService : Service() {
         ServiceCompat.startForeground(
             this,
             SessionNotifications.RUNNING_ID,
-            SessionNotifications(this).running(focus.state.value.session?.subject.orEmpty()),
+            SessionNotifications(this).running(),
             if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0,
         )
         lastStart = startId
@@ -44,7 +44,7 @@ class FocusService : Service() {
         return START_STICKY
     }
 
-    /** Swiping EduNest away closes the lesson, so the other apps open again. */
+    /** Swiping EduNest away ends study time, so the other apps open again. */
     override fun onTaskRemoved(rootIntent: Intent?) = focus.stop()
 
     override fun onDestroy() = scope.cancel()

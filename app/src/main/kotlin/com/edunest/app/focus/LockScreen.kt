@@ -9,6 +9,7 @@ import android.content.res.ColorStateList
 import android.os.Build
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
@@ -18,37 +19,33 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.edunest.app.R
 
-/** The full-screen cover shown on top of a locked app. */
+/** The full-screen cover shown on top of locked apps and the home screen. */
 class LockScreen(
     private val context: Context,
-    private val onBackToStudy: () -> Unit,
-    private val onHome: () -> Unit,
+    private val onBack: () -> Unit,
+    private val onEnd: () -> Unit,
 ) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private var root: LinearLayout? = null
-    private var shownFor: String? = null
+    private lateinit var timeLeft: TextView
+    private var minutesShown = 0
 
-    /** Returns true when the lock screen has just appeared for [packageName]. */
-    fun showFor(packageName: String): Boolean {
-        if (shownFor == packageName) return false
-        hide()
-        val view = build(labelOf(packageName))
-        windows.addView(view, layoutParams())
-        root = view
-        shownFor = packageName
-        return true
+    fun show(leftMs: Long) {
+        if (root == null) {
+            minutesShown = 0
+            root = build().also { windows.addView(it, layoutParams()) }
+        }
+        val minutes = ((leftMs + 59_999) / 60_000).toInt()
+        if (minutes != minutesShown) {
+            timeLeft.text = context.resources.getQuantityString(R.plurals.lock_body, minutes, minutes)
+            minutesShown = minutes
+        }
     }
 
     fun hide() {
         root?.let { windows.removeView(it) }
         root = null
-        shownFor = null
     }
-
-    private fun labelOf(packageName: String): String = runCatching {
-        val packages = context.packageManager
-        packages.getApplicationLabel(packages.getApplicationInfo(packageName, 0)).toString()
-    }.getOrDefault(packageName)
 
     private fun layoutParams() = WindowManager.LayoutParams(
         WindowManager.LayoutParams.MATCH_PARENT,
@@ -68,16 +65,15 @@ class LockScreen(
         if (Build.VERSION.SDK_INT >= 30) fitInsetsTypes = 0
     }
 
-    private fun build(label: String): LinearLayout {
+    private fun build(): LinearLayout {
         val regular = ResourcesCompat.getFont(context, R.font.anek_telugu_400)
         val bold = ResourcesCompat.getFont(context, R.font.anek_telugu_700)
         val white = ContextCompat.getColor(context, android.R.color.white)
 
         val view = object : LinearLayout(context) {
-            // On Android versions that still send the Back key, Back leaves the locked app.
+            // Some Android versions still send the Back key. There is nothing to go back to.
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                 if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-                    if (event.action == KeyEvent.ACTION_UP) onHome()
                     return true
                 }
                 return super.dispatchKeyEvent(event)
@@ -94,7 +90,7 @@ class LockScreen(
         )
         view.addView(
             TextView(context).apply {
-                text = context.getString(R.string.lock_title, label)
+                setText(R.string.lock_title)
                 typeface = bold
                 textSize = 34f
                 setLineSpacing(0f, 0.75f)
@@ -103,21 +99,43 @@ class LockScreen(
         )
         view.addView(
             TextView(context).apply {
-                setText(R.string.lock_body)
+                timeLeft = this
                 typeface = regular
                 textSize = 20f
                 setTextColor(white)
             },
         )
         view.addView(
-            button(R.string.lock_back, filled = true, onClick = onBackToStudy).apply { typeface = bold },
+            button(R.string.lock_back, filled = true, onClick = onBack).apply { typeface = bold },
             buttonParams(topMargin = 40),
         )
         view.addView(
-            button(R.string.lock_home, filled = false, onClick = onHome).apply { typeface = regular },
+            button(R.string.lock_end, filled = false, onClick = {}).apply {
+                typeface = regular
+                endWhenHeld()
+            },
             buttonParams(topMargin = 8),
         )
         return view
+    }
+
+    /** Ending early takes a steady hold, so it never happens by accident or out of habit. */
+    @SuppressLint("ClickableViewAccessibility") // TalkBack passes a double tap and hold on as a hold.
+    private fun Button.endWhenHeld() {
+        val end = Runnable { onEnd() }
+        setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    setText(R.string.lock_keep_holding)
+                    postDelayed(end, HOLD_MS)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    setText(R.string.lock_end)
+                    removeCallbacks(end)
+                }
+            }
+            false
+        }
     }
 
     private fun buttonParams(topMargin: Int) =
@@ -141,4 +159,8 @@ class LockScreen(
     }
 
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val HOLD_MS = 3_000L
+    }
 }
