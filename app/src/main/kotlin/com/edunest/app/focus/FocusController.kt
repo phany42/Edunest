@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import android.provider.Settings
-import android.util.Log
 import androidx.core.content.ContextCompat
 import com.edunest.focus.CallAction
 import com.edunest.focus.CallRules
@@ -98,7 +97,6 @@ class FocusController(private val context: Context) {
 
     fun stop(ranOut: Boolean = false) {
         val session = _state.value.session ?: return
-        Log.i("EduNest", "Study time ended", Throwable("Ended here"))
         // After Android restarts the app there is no lock object yet, but suspended apps must still be released.
         (lock ?: ManagedAppLock(context)).stop(session)
         lock = null

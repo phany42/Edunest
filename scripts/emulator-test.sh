@@ -26,6 +26,9 @@ adb shell cmd notification allow_dnd $APP
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 # YouTube would otherwise open behind its own notification prompt. It is missing on some emulator images.
 adb shell pm grant com.google.android.youtube android.permission.POST_NOTIFICATIONS || true
+# The first start of an app right after installing it can take longer than a test waits.
+adb shell am start -W -n com.instagram.android/com.edunest.fakesocial.FakeActivity
+adb shell input keyevent KEYCODE_HOME
 run StudentPhoneTest
 
 # The caller who has to wait is in the contacts, because Android treats contacts differently.
@@ -60,5 +63,5 @@ for shot in $(adb shell ls /data/local/tmp/ | tr -d '\r' | grep '^shot-.*png$');
     adb pull "/data/local/tmp/$shot" "$OUT/${shot#shot-}"
 done
 adb logcat -d -t 3000 > "$OUT/logcat.txt"
-[ $failed = 0 ] || adb logcat -d -s EduNestTest EduNest AndroidRuntime:E
+[ $failed = 0 ] || adb logcat -d -s EduNestTest AndroidRuntime:E
 exit $failed
