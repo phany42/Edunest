@@ -82,6 +82,7 @@ test("an admin manages content, students and reports", async ({ page }) => {
   await page.screenshot({ path: "shots/admin-courses.png" });
 
   await page.getByRole("link", { name: "Study library" }).click();
+  await expect(page.getByRole("heading", { name: "Study library" })).toBeVisible();
   const title = `Algebra lesson ${run}`;
 
   await page.getByRole("button", { name: "Add a lesson" }).click();
