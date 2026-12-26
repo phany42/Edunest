@@ -4,7 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
@@ -15,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.edunest.app.account.Account
 import com.edunest.app.focus.FocusController
@@ -29,6 +27,7 @@ import com.edunest.app.ui.ParentScreen
 import com.edunest.app.ui.SessionLibrary
 import com.edunest.app.ui.SessionScreen
 import com.edunest.app.ui.SetupScreen
+import com.edunest.app.ui.StatusBarIcons
 import com.edunest.app.ui.StudentTabs
 import com.edunest.backend.Role
 import com.edunest.focus.LockRules
@@ -60,15 +59,8 @@ private fun EduNest(app: EduNestApp, visits: Int) {
 
     val session = state.session
     val person = me
-    val activity = LocalActivity.current
     val signingIn = Account.isConnected && person == null && !skippedSignIn
-    val darkScreen = signingIn || (session != null && !libraryOpen)
-    LaunchedEffect(darkScreen) {
-        // Dark screens need light icons in the status bar.
-        activity?.window?.let {
-            WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !darkScreen
-        }
-    }
+    if (session != null || !signingIn) StatusBarIcons(onDarkScreen = session != null && !libraryOpen)
     LaunchedEffect(visits) { app.account.uploadSessions(app.focus) }
 
     when {

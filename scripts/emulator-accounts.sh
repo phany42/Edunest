@@ -13,7 +13,6 @@ adb shell cmd notification allow_dnd $APP
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 adb shell settings put secure autofill_service null
 adb shell am instrument -w -e class $APP.AccountTest $APP.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/AccountTest.txt"
-adb exec-out screencap -p > "$OUT/last.png"
 for shot in $(adb shell ls /data/local/tmp/ | tr -d '\r' | grep '^shot-.*png$'); do
     adb pull "/data/local/tmp/$shot" "$OUT/${shot#shot-}"
 done

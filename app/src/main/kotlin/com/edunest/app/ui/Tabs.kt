@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -69,7 +70,9 @@ fun StudentTabs(account: Account, me: Me?, onSignIn: () -> Unit, study: @Composa
             }
         },
     ) { padding ->
-        val belowBar = Modifier.padding(bottom = padding.calculateBottomPadding()).consumeWindowInsets(padding)
+        // Only the bottom is taken here. Each screen keeps clear of the status bar by itself.
+        val bottom = PaddingValues(bottom = padding.calculateBottomPadding())
+        val belowBar = Modifier.padding(bottom).consumeWindowInsets(bottom)
         if (tab == Tab.STUDY) {
             Box(belowBar) { study() }
         } else {

@@ -78,6 +78,7 @@ fun AccountScreens(account: Account, onSkip: () -> Unit, onSignedIn: () -> Unit)
 
 @Composable
 private fun WelcomePage(onRegister: () -> Unit, onStudent: () -> Unit, onParent: () -> Unit, onSkip: () -> Unit) {
+    StatusBarIcons(onDarkScreen = true)
     Column(
         Modifier.fillMaxSize().background(Peacock).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
@@ -111,6 +112,7 @@ private fun WelcomePage(onRegister: () -> Unit, onStudent: () -> Unit, onParent:
 
 @Composable
 private fun FormPage(@StringRes title: Int, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+    StatusBarIcons(onDarkScreen = false)
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),

@@ -10,7 +10,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 import java.time.Instant
 import java.util.UUID
@@ -20,6 +23,11 @@ import java.util.UUID
 class AccountTest {
     private val phone = Phone()
     private val account = (phone.context.applicationContext as EduNestApp).account
+
+    @get:Rule
+    val pictureOfFailure = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) = phone.screenshot("failure")
+    }
 
     /** Fills the text fields on screen from top to bottom. */
     private fun fill(vararg values: String) {
@@ -84,7 +92,7 @@ class AccountTest {
         assertTrue(phone.device.wait(Until.hasObject(By.text("Done")), WAIT_MS))
 
         phone.tapExactly("Opportunities")
-        assertTrue(phone.sees("National Scholarship"))
+        assertTrue(phone.sees("National Career Service"))
         phone.screenshot("opportunities")
 
         phone.tapExactly("Progress")

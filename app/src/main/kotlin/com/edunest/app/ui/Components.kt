@@ -1,5 +1,6 @@
 package com.edunest.app.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
@@ -19,12 +20,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import com.edunest.app.R
 
 @Composable
@@ -100,5 +103,16 @@ fun ValueRow(name: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** Keeps the time and battery readable: light icons on a dark screen, dark icons on a light one. */
+@Composable
+fun StatusBarIcons(onDarkScreen: Boolean) {
+    val activity = LocalActivity.current
+    LaunchedEffect(onDarkScreen) {
+        activity?.window?.let {
+            WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = !onDarkScreen
+        }
     }
 }
