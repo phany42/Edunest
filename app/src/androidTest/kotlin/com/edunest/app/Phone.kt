@@ -2,6 +2,8 @@ package com.edunest.app
 
 import android.app.NotificationManager
 import android.content.Context
+import android.os.Build
+import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
@@ -26,8 +28,23 @@ class Phone {
         device.executeShellCommand("monkey -p $packageName -c android.intent.category.LAUNCHER 1")
     }
 
-    fun sees(text: String, timeoutMs: Long = WAIT_MS): Boolean =
-        device.wait(Until.hasObject(By.textContains(text)), timeoutMs) == true
+    fun sees(text: String, timeoutMs: Long = WAIT_MS): Boolean {
+        val end = SystemClock.uptimeMillis() + timeoutMs
+        do {
+            forgetOldScreen()
+            if (device.hasObject(By.textContains(text))) return true
+            Thread.sleep(250)
+        } while (SystemClock.uptimeMillis() < end)
+        return false
+    }
+
+    /**
+     * Android keeps a copy of what is on screen for test tools. After a web page changes, that copy can stay on the
+     * old page although the new one is already drawn.
+     */
+    private fun forgetOldScreen() {
+        if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+    }
 
     fun tap(text: String) {
         check(sees(text)) { "\"$text\" is not on screen" }
