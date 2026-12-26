@@ -1,0 +1,54 @@
+package com.edunest.app.focus
+
+import android.app.NotificationManager
+import android.app.NotificationManager.Policy
+import android.content.Context
+import android.os.Build
+
+/** Hides notifications during a session. Calls, alarms and sound from YouTube still work. */
+class QuietMode(context: Context, private val store: FocusStore) {
+    private val notifications = context.getSystemService(NotificationManager::class.java)
+
+    fun start() {
+        if (!notifications.isNotificationPolicyAccessGranted) return
+        // From Android 15 the system keeps EduNest's rule apart from the student's own settings.
+        // Before that it is one shared setting, so the student's version is saved and put back.
+        if (Build.VERSION.SDK_INT < 35 && store.savedDnd == null) {
+            val old = notifications.notificationPolicy
+            store.savedDnd = listOf(
+                notifications.currentInterruptionFilter,
+                old.priorityCategories,
+                old.priorityCallSenders,
+                old.priorityMessageSenders,
+                old.suppressedVisualEffects,
+            ).joinToString(",")
+        }
+        notifications.notificationPolicy = studyPolicy()
+        notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+    }
+
+    fun stop() {
+        if (!notifications.isNotificationPolicyAccessGranted) return
+        val saved = store.savedDnd?.split(",")?.map { it.toInt() }
+        if (saved != null) {
+            notifications.notificationPolicy = Policy(saved[1], saved[2], saved[3], saved[4])
+            notifications.setInterruptionFilter(saved[0])
+            store.savedDnd = null
+        } else {
+            notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+        }
+    }
+
+    private fun studyPolicy(): Policy {
+        var categories = Policy.PRIORITY_CATEGORY_CALLS or Policy.PRIORITY_CATEGORY_REPEAT_CALLERS
+        @Suppress("DEPRECATION")
+        var hidden = Policy.SUPPRESSED_EFFECT_SCREEN_ON or Policy.SUPPRESSED_EFFECT_SCREEN_OFF
+        if (Build.VERSION.SDK_INT >= 28) {
+            categories = categories or Policy.PRIORITY_CATEGORY_ALARMS or Policy.PRIORITY_CATEGORY_MEDIA
+            hidden = Policy.SUPPRESSED_EFFECT_PEEK or Policy.SUPPRESSED_EFFECT_STATUS_BAR or
+                Policy.SUPPRESSED_EFFECT_BADGE or Policy.SUPPRESSED_EFFECT_AMBIENT or
+                Policy.SUPPRESSED_EFFECT_LIGHTS or Policy.SUPPRESSED_EFFECT_NOTIFICATION_LIST
+        }
+        return Policy(categories, Policy.PRIORITY_SENDERS_ANY, Policy.PRIORITY_SENDERS_ANY, hidden)
+    }
+}

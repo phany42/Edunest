@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="peacock">#0B4F5C</color>
+    <color name="marigold">#F4A620</color>
+    <color name="mist">#EDF4F3</color>
+
+    <style name="Theme.EduNest" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/mist</item>
+        <item name="android:colorAccent">@color/peacock</item>
+    </style>
+</resources>

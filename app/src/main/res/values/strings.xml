@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EduNest</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Set up distraction-free mode</string>
+    <string name="setup_body">Android asks you to allow these yourself. EduNest uses them only while a study session is running.</string>
+    <string name="setup_usage">Usage access</string>
+    <string name="setup_usage_why">To notice when a locked app is opened. EduNest never sees what is inside it.</string>
+    <string name="setup_overlay">Display over other apps</string>
+    <string name="setup_overlay_why">To cover a locked app with the lock screen.</string>
+    <string name="setup_dnd">Do Not Disturb access</string>
+    <string name="setup_dnd_why">To silence notifications. Calls and alarms still come through.</string>
+    <string name="setup_notifications">Notifications</string>
+    <string name="setup_notifications_why">To show the time left while you use other apps.</string>
+    <string name="setup_allow">Allow</string>
+    <string name="setup_allowed">Allowed</string>
+    <string name="setup_restricted">If Android says the setting is restricted, open EduNest\'s app info, tap the three dots at the top, choose “Allow restricted settings”, then try again.</string>
+    <string name="setup_open_app_info">Open app info</string>
+    <string name="setup_continue">Continue</string>
+
+    <!-- Home -->
+    <string name="home_title">What are you studying?</string>
+    <string name="home_today">%1$s studied today</string>
+    <string name="home_duration">For how long?</string>
+    <string name="home_lock">What should be locked?</string>
+    <string name="level_social">Social apps and games</string>
+    <string name="level_social_detail">%1$d apps on this phone</string>
+    <string name="level_everything">Everything except study apps</string>
+    <string name="level_everything_detail">Only YouTube, Phone and Settings stay open</string>
+    <string name="home_choose_apps">Choose apps</string>
+    <string name="home_start">Start studying</string>
+    <string name="home_recent">Recent sessions</string>
+    <string name="outcome_completed">Finished</string>
+    <string name="outcome_ended_early">Ended early</string>
+    <string name="outcome_interrupted">Lock was turned off</string>
+    <string name="recent_line">%1$s of %2$s</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="duration_minutes">%1$d minutes</string>
+
+    <!-- Apps -->
+    <string name="apps_title">Apps to lock</string>
+    <string name="apps_body">These lock while you study. YouTube, Phone and Settings always stay open.</string>
+    <string name="back">Back</string>
+
+    <!-- Session -->
+    <string name="session_left">left of %1$s</string>
+    <string name="session_locked">%1$d apps are locked and notifications are silent.</string>
+    <string name="session_open_youtube">Open YouTube</string>
+    <string name="session_end">End session early</string>
+    <string name="end_title">End this session?</string>
+    <string name="end_body">Your apps will unlock. The session is saved as ended early.</string>
+    <string name="end_confirm">End session</string>
+    <string name="end_cancel">Keep studying</string>
+
+    <!-- Lock screen -->
+    <string name="lock_title">%1$s is locked</string>
+    <string name="lock_left">It unlocks in %1$s</string>
+    <string name="lock_back">Back to studying</string>
+    <string name="lock_home">Go to home screen</string>
+
+    <!-- Notification -->
+    <string name="channel_session">Study session</string>
+    <string name="channel_finished">Session finished</string>
+    <string name="notification_title">Studying %1$s</string>
+    <string name="notification_done_title">Session finished</string>
+    <string name="notification_done_body">You studied %1$s for %2$s. Your apps are unlocked.</string>
+    <string name="notification_interrupted_title">The app lock stopped</string>
+    <string name="notification_interrupted_body">A permission was turned off, so your %1$s session ended.</string>
+
+    <string name="school_admin">EduNest school management</string>
+
+    <string-array name="subjects">
+        <item>Maths</item>
+        <item>Physics</item>
+        <item>Chemistry</item>
+        <item>Biology</item>
+        <item>Social studies</item>
+        <item>English</item>
+        <item>Telugu</item>
+        <item>Hindi</item>
+        <item>Computers</item>
+        <item>Other</item>
+    </string-array>
+</resources>
