@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ExamSubject, Marks } from "../career/suggest";
 import {
+  type CareerResult,
   type Child,
   type Domain,
   type LibraryLink,
@@ -245,6 +247,10 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
     async setLeaderboardName(name) {
       await ask(client.rpc("set_leaderboard_name", { new_name: name }));
     },
+
+    careerQuestions: () => ask<(Question & { subject: ExamSubject })[]>(client.rpc("career_questions")),
+    finishCareerExam: (answers, likes) => ask<Marks>(client.rpc("finish_career_exam", { answers, likes })),
+    careerResult: () => ask<CareerResult | null>(client.from("career_results").select("marks, likes, takenOn:taken_on").maybeSingle()),
 
     async children() {
       const found = await ask<{ student_id: string; name: string; approved: boolean; report: ReportRow | null }[]>(

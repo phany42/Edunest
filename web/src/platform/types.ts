@@ -1,3 +1,5 @@
+import type { ExamSubject, Marks, Stream } from "../career/suggest";
+
 export type Role = "student" | "parent" | "admin";
 
 export type Me = {
@@ -112,6 +114,9 @@ export type Opportunity = {
   checkedOn: string;
 };
 
+/** The latest career exam of a student. `takenOn` is an ISO time. */
+export type CareerResult = { marks: Marks; likes: Stream[]; takenOn: string };
+
 /** A problem whose message can be shown to the person as it is. */
 export class Problem extends Error {}
 
@@ -148,6 +153,12 @@ export interface Platform {
   myRank(): Promise<MyRank | null>;
   /** An empty name leaves the ranks. */
   setLeaderboardName(name: string): Promise<void>;
+
+  careerQuestions(): Promise<(Question & { subject: ExamSubject })[]>;
+  /** Marks the exam and keeps it in place of an earlier one. */
+  finishCareerExam(answers: Record<string, number>, likes: Stream[]): Promise<Marks>;
+  /** Null before the first exam. */
+  careerResult(): Promise<CareerResult | null>;
 
   children(): Promise<Child[]>;
   approveChild(id: string): Promise<void>;

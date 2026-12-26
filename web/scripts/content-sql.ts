@@ -1,11 +1,13 @@
-// Writes the starting courses in src/content/courses.ts into a database migration.
+// Writes the starting courses and the career exam in src/content into database migrations.
 import { writeFileSync } from "node:fs";
+import { careerExam } from "../src/content/careerExam.ts";
 import { courses } from "../src/content/courses.ts";
 
 const text = (value: string | undefined) => (value === undefined ? "null" : `'${value.replaceAll("'", "''")}'`);
-const heading = "-- Made by web/scripts/content-sql.ts from web/src/content/courses.ts. Do not edit by hand.";
-const migration = (name: string, lines: string[]) =>
+const migration = (name: string, lines: string[], from = "courses") => {
+  const heading = `-- Made by web/scripts/content-sql.ts from web/src/content/${from}.ts. Do not edit by hand.`;
   writeFileSync(new URL(`../../supabase/migrations/${name}.sql`, import.meta.url), [heading, "", ...lines].join("\n") + "\n");
+};
 
 const lines: string[] = [];
 courses.forEach((course, c) => {
@@ -39,3 +41,11 @@ migration("20261227100100_terms", [
     .flatMap((c) => c.lessons.flatMap((l) => l.terms.map((t) => `    (${text(l.id)}, ${text(t.term)}, ${text(t.meaning)})`)))
     .join(",\n") + ";",
 ]);
+
+const exam = [
+  "insert into public.career_questions (subject, position, prompt, options, answer, why) values",
+  careerExam
+    .map((q, i) => `    (${text(q.subject)}, ${i}, ${text(q.prompt)}, array[${q.options.map(text).join(", ")}], ${q.answer}, ${text(q.why)})`)
+    .join(",\n") + ";",
+];
+migration("20261227120100_career_questions", exam, "careerExam");

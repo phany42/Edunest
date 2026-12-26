@@ -1,76 +1,47 @@
-import { useState } from "react";
-import { showDate, today } from "../format";
 import { platform } from "../platform";
-import type { Opportunity } from "../platform/types";
-import { Alert, Loaded, Pills, useAction } from "../ui";
+import type { Me } from "../platform/types";
+import { suggest } from "../career/suggest";
+import { Loaded } from "../ui";
 import { useLoad } from "../useLoad";
-import { ReportLink } from "./links";
+import { CareerExam, CareerResult } from "./CareerExam";
+import { Openings } from "./Openings";
 
-const loadOpportunities = async () => {
-  const [items, saved] = await Promise.all([platform.opportunities(), platform.savedOpportunities()]);
-  return { items, saved };
-};
-const kinds = [
-  ["all", "All"],
-  ["scholarship", "Scholarships"],
-  ["internship", "Internships"],
-  ["job", "Jobs"],
-  ["saved", "Saved"],
-] as const;
+export function Career({ me, parts }: { me: Me; parts: string[] }) {
+  const [page] = parts;
+  if (page === "exam") return <CareerExam me={me} />;
+  if (page === "result") return <CareerResult />;
+  if (page === "openings") return <Openings />;
+  return <Guidance />;
+}
 
-export function Openings() {
-  const loaded = useLoad(loadOpportunities);
-  const [kind, setKind] = useState<(typeof kinds)[number][0]>("all");
-  const { problem, run } = useAction();
-  const day = today();
+const loadResult = async () => ({ result: await platform.careerResult() });
+
+function Guidance() {
+  const loaded = useLoad(loadResult);
   return (
     <>
-      <h1>Scholarships, internships and jobs</h1>
-      <p>Never pay, and never share an OTP, password or bank details, to apply.</p>
-      <Pills label="Type" options={kinds} value={kind} onChange={setKind} />
-      <Alert>{problem}</Alert>
+      <h1>Career guidance</h1>
       <Loaded from={loaded}>
-        {({ items, saved }) => {
-          const shown = items.filter((o: Opportunity) =>
-            kind === "saved" ? saved.has(o.id) : (kind === "all" || o.kind === kind) && (!o.deadline || o.deadline >= day),
-          );
-          if (shown.length === 0) return <p>{kind === "saved" ? "Nothing saved yet." : "Nothing here right now."}</p>;
-          return (
-            <ul className="links">
-              {shown.map((item) => (
-                <li key={item.id}>
-                  <h2>{item.title}</h2>
-                  <p>{item.organisation}</p>
-                  <p>{item.eligibility}</p>
-                  <small>
-                    {item.deadline ? `Apply by ${showDate(item.deadline)}. ` : "Check the site for dates. "}
-                    {item.fee && `Fee: ${item.fee}. `}
-                    Checked {showDate(item.checkedOn)}
-                  </small>
-                  <div className="actions">
-                    <a className="button" href={item.url} target="_blank" rel="noreferrer">
-                      Open official site
-                    </a>
-                    <button
-                      className="outline"
-                      aria-pressed={saved.has(item.id)}
-                      onClick={() =>
-                        run(async () => {
-                          await platform.setSaved(item.id, !saved.has(item.id));
-                          loaded.reload();
-                        })
-                      }
-                    >
-                      {saved.has(item.id) ? "Saved" : "Save"}
-                    </button>
-                    <ReportLink kind="opportunity" id={item.id} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          );
-        }}
+        {({ result }) => (
+          <section className="exam-card">
+            <h2>{result ? `${suggest(result.marks, result.likes)[0].stream} fits you best` : "Which stream after Class 10?"}</h2>
+            <p>
+              {result
+                ? "From your career exam. You can still choose any stream."
+                : "36 questions from six subjects, in about 25 minutes. You can stop and carry on later."}
+            </p>
+            <a className="button" href={result ? "#/career/result" : "#/career/exam"}>
+              {result ? "See my result" : "Take the career exam"}
+            </a>
+          </section>
+        )}
       </Loaded>
+      <section>
+        <h2>Scholarships, internships and jobs</h2>
+        <p>
+          <a href="#/career/openings">See what is open</a>
+        </p>
+      </section>
     </>
   );
 }

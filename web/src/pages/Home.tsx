@@ -82,7 +82,7 @@ function Rank({ level }: { level: string }) {
 
 const areas = [
   { page: "study", name: "Study", about: "Lessons and books for your class" },
-  { page: "career", name: "Career guidance", about: "Scholarships, internships and jobs" },
+  { page: "career", name: "Career guidance", about: "Streams, scholarships, internships and jobs" },
   { page: "skills", name: "Coding and languages", about: "Python, and English you can use" },
   { page: "play", name: "Quiz and puzzles", about: "From the lessons you have finished" },
 ] as const;

@@ -338,6 +338,29 @@ test('the report shows a streak and subjects to strengthen', async () => {
   assert.deepEqual((await report()).strengthen, [{ subject: 'Physics', percent: 40 }])
 })
 
+test('career answers never leave before marking, and one result is kept', async () => {
+  const questions = (await as(QUIET, 'select career_questions() as q'))[0].q
+  assert.equal(questions.length, 36)
+  assert.deepEqual(Object.keys(questions[0]).sort(), ['id', 'options', 'prompt', 'subject'])
+  assert.equal(questions[0].subject, 'Maths')
+  assert.equal((await as(QUIET, 'select * from career_questions')).length, 0)
+  assert.equal((await as(ADMIN, 'select * from career_questions')).length, 36)
+
+  const key = (await db.query("select id, answer from career_questions where subject = 'Maths' order by position")).rows
+  const finish = (answers, likes) => as(QUIET, 'select finish_career_exam($1, $2) as marks', [JSON.stringify(answers), likes])
+  const four = Object.fromEntries(key.slice(0, 4).map((q) => [q.id, q.answer]))
+  const [{ marks }] = await finish(four, ['MPC', 'MPC'])
+  assert.deepEqual(marks, { Maths: 67, Physics: 0, Chemistry: 0, Biology: 0, Commerce: 0, Social: 0 })
+  await finish({}, [])
+  const kept = await as(QUIET, 'select marks, likes from career_results')
+  assert.deepEqual(kept.map((r) => [r.marks.Maths, r.likes]), [[0, []]], 'the new exam replaces the old one')
+  await assert.rejects(finish({}, ['Magic']), 'an unknown stream')
+  await refused(QUIET, "update career_results set marks = '{}'")
+  assert.equal((await as(RAVI, 'select * from career_results')).length, 0)
+  await refused(PARENT, 'select career_questions()')
+  await refused(null, 'select career_questions()')
+})
+
 test('deleting an account removes everything about it', async () => {
   await as(ASHA, 'select delete_my_account()')
   for (const table of ['students', 'study_sessions', 'study_times', 'content_reports']) {

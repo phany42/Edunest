@@ -1,7 +1,8 @@
 import { courses as content } from "../content/courses";
 import { library, opportunities } from "../content/links";
+import { careerQuestions, markCareerExam } from "./practice/career";
 import { type Answer, finishRound, indianDay, myRank, ranks, remember, startRound, streak, strengthen } from "./practice/play";
-import { type Platform, Problem, type Report, type Session, type StudyTime } from "./types";
+import { type CareerResult, type Platform, Problem, type Report, type Session, type StudyTime } from "./types";
 
 /** The code that every parent uses in the practice version, because it cannot send an SMS. */
 export const PRACTICE_CODE = "123456";
@@ -26,6 +27,7 @@ type Student = {
   studyTimes: StudyTime[];
   answers: Answer[];
   round: { id: string; items: string[] } | null;
+  career: CareerResult | null;
 };
 type Store = { students: Student[]; signedIn: { role: "student" | "parent"; id: string } | null };
 
@@ -41,6 +43,7 @@ function read(): Store {
     student.studyTimes ??= [];
     student.answers ??= [];
     student.round ??= null;
+    student.career ??= null;
   }
   return store;
 }
@@ -144,6 +147,7 @@ function sampleStudent(): Student {
     studyTimes: [],
     answers: [],
     round: null,
+    career: null,
   };
   for (const { lesson, score, total, at } of sample.attempts) {
     for (let i = 0; i < total; i++) remember(sample, `${lesson}:${i}`, i < score, at);
@@ -213,6 +217,7 @@ export function practicePlatform(): PracticePlatform {
         studyTimes: [],
         answers: [],
         round: null,
+        career: null,
       };
       store.students.push(made);
       store.signedIn = { role: "student", id: made.id };
@@ -320,6 +325,10 @@ export function practicePlatform(): PracticePlatform {
       if (name.trim() && !student(read()).approved) throw new Problem("A parent has to approve your account first");
       change((s) => (s.leaderboardName = name.trim() || null));
     },
+
+    careerQuestions: async () => careerQuestions(),
+    finishCareerExam: async (answers, likes) => change((s) => (s.career = markCareerExam(answers, likes)).marks),
+    careerResult: async () => student(read()).career,
 
     async children() {
       const store = read();

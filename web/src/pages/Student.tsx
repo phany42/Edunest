@@ -7,7 +7,7 @@ import { go, useRoute } from "../route";
 import { OpensLater, StudyBar, StudyGate, StudyProvider, useStudy } from "../study/StudyMode";
 import { Loaded } from "../ui";
 import { useLoad } from "../useLoad";
-import { Openings } from "./Career";
+import { Career } from "./Career";
 import { loadLearning } from "./courses";
 import { Home } from "./Home";
 import { Play } from "./Play";
@@ -47,7 +47,7 @@ function Pages({ me, onSignedOut, onChanged }: Props) {
   const learning = useLoad(loadLearning);
   const active = page === "course" ? "study" : page;
   useEffect(() => void sendSessions(me.id), [me.id]);
-  useEffect(() => void scrollTo(0, 0), [page, id]);
+  useEffect(() => void scrollTo(0, 0), [page, id, lessonId]);
   useEffect(() => {
     if (page in moved) go(moved[page], true);
   }, [page]);
@@ -70,7 +70,7 @@ function Pages({ me, onSignedOut, onChanged }: Props) {
 
   function content() {
     if (studying && !whileStudying.includes(page)) return <OpensLater />;
-    if (page === "career") return <Openings />;
+    if (page === "career") return <Career me={me} parts={[id, lessonId]} />;
     if (page === "progress") return <Progress />;
     if (page === "profile") return <Profile me={me} onChanged={onChanged} onSignedOut={onSignedOut} />;
     return (
