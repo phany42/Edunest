@@ -33,7 +33,14 @@ class LockScreen(
     fun show(leftMs: Long) {
         if (root == null) {
             minutesShown = 0
-            root = build().also { windows.addView(it, layoutParams()) }
+            val view = build()
+            try {
+                windows.addView(view, layoutParams())
+            } catch (_: WindowManager.BadTokenException) {
+                // The permission was taken away a moment ago. The next check sees that and ends the lock.
+                return
+            }
+            root = view
         }
         val minutes = ((leftMs + 59_999) / 60_000).toInt()
         if (minutes != minutesShown) {
