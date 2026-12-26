@@ -82,9 +82,10 @@ jobs:
           name: screenshots-api${{ matrix.api-level }}
           path: build/shots
 
-  # Puts the practice version online, with the tested app to download. Real accounts come later, with a server.
+  # Puts the practice version online, with the newest test build of the app to download. It does not wait for the
+  # emulators, because everything here is still for trying out. Real accounts come later, with a server.
   website:
-    needs: [build, emulator]
+    needs: build
     if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 10
