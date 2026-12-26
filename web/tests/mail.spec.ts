@@ -45,3 +45,15 @@ test("applying by email is only for College and Job exams, and shows the letter 
   await apply.getByRole("button", { name: "Switch it off" }).click();
   await expect(on).toBeVisible();
 });
+
+test("deleting a parent's account forgets the email address", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "See a sample report" }).click();
+  await page.getByLabel("Your email address").fill("home@example.com");
+  await page.getByRole("button", { name: "Send me the report" }).click();
+  await expect(page.getByRole("button", { name: "Stop the emails" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete account" }).click();
+  await page.getByRole("button", { name: /delete/i }).click();
+  await expect(page.getByRole("button", { name: "See a sample report" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("edunest.practice.v1"))).not.toContain("home@example.com");
+});

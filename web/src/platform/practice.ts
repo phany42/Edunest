@@ -269,7 +269,10 @@ export function practicePlatform(): PracticePlatform {
       const store = read();
       const { signedIn } = store;
       if (signedIn?.role === "student") store.students = store.students.filter((s) => s.id !== signedIn.id);
-      else for (const s of store.students) if (s.parentPhone === signedIn?.id) s.approved = false;
+      else if (signedIn) {
+        for (const s of store.students) if (s.parentPhone === signedIn.id) s.approved = false;
+        delete store.reportEmails[signedIn.id];
+      }
       store.signedIn = null;
       write(store);
     },

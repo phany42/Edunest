@@ -170,7 +170,7 @@ export function StudyGate({ children }: { children: ReactNode }) {
         <h1>How long will you study?</h1>
         <p>
           {phone
-            ? "Other apps and notifications wait until your time is over. Phone calls still work."
+            ? "Other apps and notifications wait until your time is over. You choose who may call."
             : "Only the Android app can keep other apps closed. Here, EduNest counts how often you leave."}
         </p>
         <div className="actions">
