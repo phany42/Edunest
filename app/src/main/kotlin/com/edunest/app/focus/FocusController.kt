@@ -7,7 +7,10 @@ import android.content.Intent
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.content.ContextCompat
+import com.edunest.focus.CallAction
+import com.edunest.focus.CallRules
 import com.edunest.focus.FocusSession
+import com.edunest.focus.HeldCall
 import com.edunest.focus.InstalledApp
 import com.edunest.focus.LockRules
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +21,7 @@ import kotlinx.coroutines.flow.update
 data class FocusState(
     val session: FocusSession? = null,
     val choices: Map<String, Boolean> = emptyMap(),
+    val callers: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -28,7 +32,7 @@ class FocusController(private val context: Context) {
     private val quiet = QuietMode(context, store)
     private var lock: AppLock? = null
 
-    private val _state = MutableStateFlow(FocusState(store.session, store.choices))
+    private val _state = MutableStateFlow(FocusState(store.session, store.choices, store.callers))
     val state: StateFlow<FocusState> = _state.asStateFlow()
 
     /** Does nothing until the student has allowed the lock in Android's settings. */
@@ -98,6 +102,11 @@ class FocusController(private val context: Context) {
         alarms().cancel(endAlarmIntent())
         store.session = null
         _state.update { it.copy(session = null) }
+        val held = store.heldCalls
+        if (held.isNotEmpty()) {
+            store.heldCalls = emptyList()
+            SessionNotifications(context).showHeldCalls(held)
+        }
         // The service notices within half a second and stops by itself.
     }
 
@@ -105,6 +114,28 @@ class FocusController(private val context: Context) {
         val choices = _state.value.choices + (app.packageName to locked)
         store.choices = choices
         _state.update { it.copy(choices = choices) }
+    }
+
+    val heldCalls: List<HeldCall> get() = store.heldCalls
+
+    fun addCaller(number: String, name: String) {
+        val callers = _state.value.callers + (CallRules.key(number) to name.trim())
+        if (callers.size <= CallRules.MAX_CALLERS) saveCallers(callers)
+    }
+
+    fun removeCaller(number: String) = saveCallers(_state.value.callers - CallRules.key(number))
+
+    private fun saveCallers(callers: Map<String, String>) {
+        store.callers = callers
+        _state.update { it.copy(callers = callers) }
+    }
+
+    /** Decides about a call during study time, and remembers it if it has to wait. */
+    fun answerFor(number: String?): CallAction {
+        val now = System.currentTimeMillis()
+        val action = CallRules.decide(number, _state.value.callers.keys, store.heldCalls, now)
+        if (action == CallAction.HOLD) store.heldCalls += HeldCall(number.orEmpty(), now)
+        return action
     }
 
     private fun beginLock(session: FocusSession) {

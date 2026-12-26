@@ -28,6 +28,31 @@ adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
 adb shell pm grant com.google.android.youtube android.permission.POST_NOTIFICATIONS || true
 run StudentPhoneTest
 
+# The caller who has to wait is in the contacts, because Android treats contacts differently.
+adb shell pm grant $APP android.permission.READ_CONTACTS
+adb shell cmd role add-role-holder android.app.role.CALL_SCREENING $APP
+adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
+contact=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | tr -d '\r' | sed -n 's/.*_id=//p' | tail -1)
+adb shell content insert --uri content://com.android.contacts/data --bind "raw_contact_id:i:$contact" \
+    --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:9000000001
+adb shell content query --uri content://com.android.contacts/phone_lookup/9000000001 --projection number
+run CallsTest &
+calls=$!
+for _ in $(seq 60); do
+    adb shell dumpsys activity services $APP | grep -q FocusService && break
+    sleep 1
+done
+sleep 3
+adb emu gsm call 9000000001
+sleep 6
+adb emu gsm cancel 9000000001
+adb emu gsm call 9876511111
+sleep 15
+adb emu gsm cancel 9876511111
+wait $calls
+# "run" noted a failure in its own background shell only.
+grep -q '^OK (' "$OUT/CallsTest.txt" || failed=1
+
 adb shell dpm set-device-owner "$APP/.focus.SchoolAdminReceiver"
 run SchoolPhoneTest
 

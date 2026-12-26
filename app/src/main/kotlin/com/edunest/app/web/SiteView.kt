@@ -30,6 +30,8 @@ interface PhoneScreens {
     fun openLockSetup()
 
     fun chooseApps()
+
+    fun chooseCallers()
 }
 
 /**
@@ -80,6 +82,9 @@ class SiteView(
 
         @JavascriptInterface
         fun chooseApps() = activity.runOnUiThread(screens::chooseApps)
+
+        @JavascriptInterface
+        fun chooseCallers() = activity.runOnUiThread(screens::chooseCallers)
 
         @JavascriptInterface
         fun share(text: String) = activity.runOnUiThread {

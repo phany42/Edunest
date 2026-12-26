@@ -10,7 +10,7 @@
     <string name="setup_overlay">Display over other apps</string>
     <string name="setup_overlay_why">To cover other apps and the home screen while you study.</string>
     <string name="setup_dnd">Do Not Disturb access</string>
-    <string name="setup_dnd_why">To silence notifications. Calls and alarms still come through.</string>
+    <string name="setup_dnd_why">To silence notifications. Alarms still come through, and you choose who can call.</string>
     <string name="setup_notifications">Notifications</string>
     <string name="setup_notifications_why">To show that study time is on and other apps are locked.</string>
     <string name="setup_allow">Allow</string>
@@ -24,6 +24,20 @@
     <string name="apps_body">Everything else stays locked until your study time is over. Phone, Clock and Settings always stay open. Social apps and games cannot be allowed.</string>
     <string name="back">Back</string>
 
+    <!-- Callers -->
+    <string name="callers_title">Who can call while you study</string>
+    <string name="callers_body">These people\'s calls show on screen without ringing. Everyone else waits, and you see who called when study time is over. Someone who calls twice within 15 minutes gets through. Emergency calls always work.</string>
+    <string name="callers_none">Nobody is on the list, so every call gets through. Add your parents first.</string>
+    <string name="callers_name">Name</string>
+    <string name="callers_number">Phone number</string>
+    <string name="callers_add">Add</string>
+    <string name="callers_full">The list is full. Remove someone to add another number.</string>
+    <string name="callers_remove">Remove</string>
+    <string name="callers_remove_name">Remove %1$s</string>
+    <string name="callers_old_phone">This phone\'s Android is too old to hold calls back, so every call gets through.</string>
+    <string name="callers_allow">Android has to let EduNest hold other calls back. Until you allow it, every call gets through.</string>
+    <string name="callers_allow_contacts">People saved in your contacts still get through until you allow EduNest to check contacts.</string>
+
     <!-- Lock screen -->
     <string name="lock_title">Study time is on</string>
     <plurals name="lock_body">
@@ -36,11 +50,20 @@
 
     <!-- Notifications -->
     <string name="channel_session">Study time</string>
-    <string name="channel_off">Lock turned off</string>
+    <string name="channel_off">After study time</string>
     <string name="notification_title">Study time is on</string>
     <string name="notification_body">Other apps are locked until you finish.</string>
     <string name="notification_off_title">The app lock stopped</string>
     <string name="notification_off_body">A permission was turned off, so other apps are open while you study.</string>
+
+    <string name="channel_calls">Calls while studying</string>
+    <string name="notification_calling">%1$s is calling</string>
+    <plurals name="notification_held">
+        <item quantity="one">%1$d call while you studied</item>
+        <item quantity="other">%1$d calls while you studied</item>
+    </plurals>
+    <string name="notification_held_line">%1$s at %2$s</string>
+    <string name="hidden_number">Hidden number</string>
 
     <!-- Website inside the app -->
     <string name="no_browser">No app on this phone can open this link.</string>

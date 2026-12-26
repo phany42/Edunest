@@ -28,6 +28,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.webkit.WebViewCompat
 import com.edunest.app.ui.AppsScreen
+import com.edunest.app.ui.CallersScreen
 import com.edunest.app.ui.EduNestTheme
 import com.edunest.app.ui.Mist
 import com.edunest.app.ui.SetupScreen
@@ -39,7 +40,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity(), PhoneScreens {
-    private enum class Screen { SITE, SETUP, APPS }
+    private enum class Screen { SITE, SETUP, APPS, CALLERS }
 
     private val focus get() = (application as EduNestApp).focus
     private var site: SiteView? = null
@@ -65,6 +66,10 @@ class MainActivity : ComponentActivity(), PhoneScreens {
                     when (screen) {
                         Screen.SITE -> Unit
                         Screen.SETUP -> SetupScreen(visits, onContinue = ::closeScreen, onBack = ::closeScreen)
+                        Screen.CALLERS -> {
+                            val state by focus.state.collectAsStateWithLifecycle()
+                            CallersScreen(visits, state.callers, focus::addCaller, focus::removeCaller, ::closeScreen)
+                        }
                         Screen.APPS -> {
                             val state by focus.state.collectAsStateWithLifecycle()
                             AppsScreen(state.choices, onChoose = focus::choose, onBack = ::closeScreen)
@@ -116,6 +121,10 @@ class MainActivity : ComponentActivity(), PhoneScreens {
 
     override fun chooseApps() {
         screen = Screen.APPS
+    }
+
+    override fun chooseCallers() {
+        screen = Screen.CALLERS
     }
 
     private fun closeScreen() {

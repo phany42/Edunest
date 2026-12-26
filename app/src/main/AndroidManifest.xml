@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Only so that Android also asks about calls from saved contacts. EduNest never reads the contacts themselves. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
     <!-- Only apps with a home screen icon are visible to EduNest. -->
     <queries>
         <intent>
@@ -55,6 +58,15 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps distracting apps locked while the student has a lesson open." />
+        </service>
+
+        <service
+            android:name=".focus.CallScreen"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
         </service>
 
         <receiver

@@ -6,9 +6,12 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import com.edunest.app.MainActivity
 import com.edunest.app.R
+import com.edunest.focus.HeldCall
+import java.util.Date
 
 class SessionNotifications(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -29,6 +32,16 @@ class SessionNotifications(private val context: Context) {
                 // Sent just as Do Not Disturb is being switched off, which would otherwise still hide it.
             ).apply { setBypassDnd(true) },
         )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_CALLS,
+                context.getString(R.string.channel_calls),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                setBypassDnd(true)
+                setSound(null, null)
+            },
+        )
     }
 
     fun running(): Notification = base(CHANNEL_RUNNING)
@@ -37,6 +50,37 @@ class SessionNotifications(private val context: Context) {
         .setOngoing(true)
         .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         .build()
+
+    /** A listed number is calling during study time. Its own notification, because the phone does not ring. */
+    fun showCalling(name: String) = manager.notify(
+        CALLING_ID,
+        base(CHANNEL_CALLS)
+            .setContentTitle(context.getString(R.string.notification_calling, name))
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setAutoCancel(true)
+            .setTimeoutAfter(60_000)
+            .build(),
+    )
+
+    fun showHeldCalls(calls: List<HeldCall>) {
+        val time = DateFormat.getTimeFormat(context)
+        val lines = calls.joinToString("\n") {
+            context.getString(
+                R.string.notification_held_line,
+                it.number.ifEmpty { context.getString(R.string.hidden_number) },
+                time.format(Date(it.atMs)),
+            )
+        }
+        manager.notify(
+            HELD_ID,
+            base(CHANNEL_TURNED_OFF)
+                .setContentTitle(context.resources.getQuantityString(R.plurals.notification_held, calls.size, calls.size))
+                .setContentText(lines.lineSequence().first())
+                .setStyle(NotificationCompat.BigTextStyle().bigText(lines))
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
 
     fun showLockTurnedOff() = manager.notify(
         TURNED_OFF_ID,
@@ -62,6 +106,9 @@ class SessionNotifications(private val context: Context) {
     companion object {
         const val RUNNING_ID = 1
         private const val TURNED_OFF_ID = 2
+        private const val CALLING_ID = 3
+        private const val HELD_ID = 4
+        private const val CHANNEL_CALLS = "calls"
         private const val CHANNEL_RUNNING = "session"
         private const val CHANNEL_TURNED_OFF = "turned-off"
     }
