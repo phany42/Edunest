@@ -600,36 +600,37 @@ section > form {
   background: #06323b;
   outline: none;
 }
-.room > header {
+.study-bar {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 3;
+  color: #e9f4f2;
   display: flex;
   gap: 14px;
   align-items: center;
   padding: 10px max(20px, calc(50vw - 600px));
   background: #06323b;
 }
-.room > header p {
+.study-bar p {
   display: grid;
   flex: 1;
   min-width: 0;
   line-height: 1.25;
 }
-.room > header strong,
-.room > header span {
+.study-bar strong,
+.study-bar p a {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.room > header span {
+.study-bar p a {
   color: var(--lagoon);
 }
-.room time,
-.room > header button {
+.study-bar time,
+.study-bar button {
   white-space: nowrap;
 }
-.room time {
+.study-bar time {
   font-variant-numeric: tabular-nums;
 }
 .room .quiet {
@@ -814,6 +815,9 @@ section > form {
   max-width: 620px;
   text-align: center;
 }
+dialog {
+  color: var(--ink);
+}
 .leaving .actions {
   justify-content: center;
 }
@@ -892,17 +896,17 @@ section > form {
   .wide-only {
     display: none;
   }
-  .room > header {
+  .study-bar {
     gap: 10px;
     padding: 8px 14px;
   }
-  .room > header svg {
+  .study-bar svg {
     display: none;
   }
-  .room > header p {
+  .study-bar p {
     font-size: 0.92rem;
   }
-  .room > header button {
+  .study-bar button {
     padding: 6px 14px;
   }
   .portal > main {

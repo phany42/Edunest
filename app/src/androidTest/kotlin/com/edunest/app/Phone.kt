@@ -106,5 +106,11 @@ class Phone {
         return "On screen: ${words.filter { it.isNotBlank() }}\n${log.takeLast(40).joinToString("\n")}"
     }
 
+    /** What was going on when a test failed. */
+    fun situation(): String {
+        val words = device.findObjects(By.textContains("")).mapNotNull { runCatching { it.text }.getOrNull() }
+        return "left ${focus.leftMs()} ms, in front ${device.currentPackageName}, on screen ${words.filter { it.isNotBlank() }.take(30)}"
+    }
+
     fun endAnyLesson() = onMain { focus.stop() }
 }

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Cover, Icon, type IconName, Nest } from "../art";
 import { count, duration, firstName, showDate, weekday } from "../format";
-import { phone, useCanLock } from "../phone";
 import { platform } from "../platform";
 import type { Course, Done, LeaderboardRow, LessonInfo, LibraryLink, Me, Opportunity, Report } from "../platform/types";
 import { Room } from "../room/Room";
 import { sendSessions } from "../room/session";
-import { go, useRoute } from "../route";
+import { useRoute } from "../route";
+import { OpensLater, StudyBar, StudyGate, StudyProvider, useStudy } from "../study/StudyMode";
 import { Alert, Bar, Field, Form, Loaded, Pills, useAction } from "../ui";
 import { useLoad } from "../useLoad";
 import { Account } from "./Account";
@@ -20,6 +20,9 @@ const pages: Record<string, { label: string; icon: IconName }> = {
   progress: { label: "Progress", icon: "progress" },
 };
 
+/** What a student can open during study time. */
+const whileStudying = ["courses", "course", "learn"];
+
 type Learning = { courses: Course[]; done: Done };
 const loadLearning = async (): Promise<Learning> => {
   const [courses, done] = await Promise.all([platform.courses(), platform.done()]);
@@ -28,10 +31,19 @@ const loadLearning = async (): Promise<Learning> => {
 
 type Props = { me: Me; onSignedOut: () => Promise<void>; onChanged: () => Promise<void> };
 
-export function StudentPortal({ me, onSignedOut, onChanged }: Props) {
+export function StudentPortal(props: Props) {
+  return (
+    <StudyProvider me={props.me}>
+      <Pages {...props} />
+    </StudyProvider>
+  );
+}
+
+function Pages({ me, onSignedOut, onChanged }: Props) {
+  const { on, isOver } = useStudy();
+  const studying = on || isOver;
   const [page, id, lessonId] = useRoute();
   const learning = useLoad(loadLearning);
-  const canLock = useCanLock();
   const active = page === "course" ? "courses" : page in pages ? page : "home";
   useEffect(() => void sendSessions(me.id), [me.id]);
   useEffect(() => void scrollTo(0, 0), [page, id]);
@@ -42,21 +54,25 @@ export function StudentPortal({ me, onSignedOut, onChanged }: Props) {
         {({ courses, done }) => {
           const course = courses.find((c) => c.id === id);
           if (!course?.lessons.some((l) => l.id === lessonId)) return <Missing />;
-          if (!canLock) return <AllowLock />;
-          return <Room key={id} me={me} course={course} lessonId={lessonId} done={done} onDone={learning.reload} />;
+          return (
+            <StudyGate>
+              <Room key={id} me={me} course={course} lessonId={lessonId} done={done} onDone={learning.reload} />
+            </StudyGate>
+          );
         }}
       </Loaded>
     );
   }
   return (
     <div className="portal">
+      {studying && <StudyBar />}
       <header>
         <a className="brand" href="#/home">
           <Nest />
           EduNest
         </a>
         <nav aria-label="Main">
-          {Object.entries(pages).map(([name, { label, icon }]) => (
+          {Object.entries(pages).filter(([name]) => !studying || whileStudying.includes(name)).map(([name, { label, icon }]) => (
             <a key={name} href={`#/${name}`} aria-current={name === active ? "page" : undefined}>
               <Icon name={icon} />
               {label}
@@ -65,7 +81,9 @@ export function StudentPortal({ me, onSignedOut, onChanged }: Props) {
         </nav>
       </header>
       <main>
-        {page === "library" ? (
+        {studying && !whileStudying.includes(page) ? (
+          <OpensLater />
+        ) : page === "library" ? (
           <Library />
         ) : page === "opportunities" ? (
           <Opportunities />
@@ -96,25 +114,6 @@ const Missing = () => (
     </p>
   </div>
 );
-
-/** Shown in the Android app until the student has allowed EduNest to lock other apps. */
-function AllowLock() {
-  return (
-    <div className="room leaving">
-      <main>
-        <Nest size={120} />
-        <h1>Let EduNest keep other apps closed</h1>
-        <p>Lessons are free of distractions only if EduNest may lock social apps and silence notifications. You need to allow this once.</p>
-        <div className="actions">
-          <button onClick={() => phone!.openLockSetup()}>Set it up</button>
-          <button className="outline" onClick={() => go("home", true)}>
-            Not now
-          </button>
-        </div>
-      </main>
-    </div>
-  );
-}
 
 const finishedIn = (course: Course, done: Done) => course.lessons.filter((l) => done.lessons.has(l.id)).length;
 const nextIn = (course: Course, done: Done) => course.lessons.find((l) => !done.lessons.has(l.id));

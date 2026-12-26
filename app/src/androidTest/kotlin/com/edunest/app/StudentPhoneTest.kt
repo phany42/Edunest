@@ -3,6 +3,7 @@ package com.edunest.app
 import android.app.Notification
 import android.app.NotificationManager
 import android.provider.Settings
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.webkit.WebViewCompat
 import org.junit.After
@@ -28,7 +29,10 @@ class StudentPhoneTest {
 
     @get:Rule
     val pictureOfFailure = object : TestWatcher() {
-        override fun failed(e: Throwable, description: Description) = phone.screenshot("failure-${description.methodName}")
+        override fun failed(e: Throwable, description: Description) {
+            Log.e("EduNestTest", "${description.methodName}: ${phone.situation()}")
+            phone.screenshot("failure-${description.methodName}")
+        }
     }
 
     @After
@@ -101,10 +105,14 @@ class StudentPhoneTest {
         assertNull("Nothing is locked outside a lesson", phone.focus.state.value.session)
 
         phone.tap("Start the lesson")
-        assertTrue(phone.sees("Finish studying"))
+        assertTrue(phone.sees("How long will you study?"))
+        phone.screenshot("study-start")
+        assertNull("Nothing is locked before a time is chosen", phone.focus.state.value.session)
+        phone.tapExactly("25 min")
+        assertTrue(phone.sees("End study time"))
         Thread.sleep(4_000) // Time for the video player, which comes from the internet.
         phone.screenshot("lesson")
-        assertNotNull("The lesson locks other apps", phone.focus.state.value.session)
+        assertEquals(25 * 60_000L, phone.focus.state.value.session?.plannedMs)
 
         phone.open(SOCIAL_APP)
         assertTrue(phone.sees(COVER))
@@ -115,7 +123,8 @@ class StudentPhoneTest {
 
         phone.tap("Back to studying")
         assertTrue("The student is told that they left", phone.sees("You left the lesson"))
-        phone.tap("Finish studying")
+        phone.tap("End study time")
+        phone.tapExactly("End now")
         assertTrue(phone.sees("Your other apps are open again"))
         phone.screenshot("finished")
         assertNull(phone.focus.state.value.session)

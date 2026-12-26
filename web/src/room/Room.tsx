@@ -1,92 +1,75 @@
 import { useEffect, useRef, useState } from "react";
 import { Nest } from "../art";
-import { count, duration } from "../format";
+import { count } from "../format";
 import { Notes } from "../Notes";
 import { phone } from "../phone";
 import { platform } from "../platform";
 import type { Course, Done, Lesson, Me } from "../platform/types";
 import { go } from "../route";
+import { StudyBar, useStudy } from "../study/StudyMode";
 import { Alert, Loaded, useAction } from "../ui";
 import { useLoad } from "../useLoad";
 import { Quiz } from "./Quiz";
 import { remember, sendSessions } from "./session";
 import { Video } from "./Video";
 
-type Summary = { studiedMs: number; timesLeft: number; lessons: number };
-
-/**
- * Counts study time while the lesson is on screen, and how often the student leaves it. In the Android app it also
- * keeps other apps locked for as long as the room is open.
- */
-function useStudyTime(me: Me, subject: string) {
+/** Counts study time while the lesson is on screen and study time is on, and how often the student leaves it. */
+function useStudyTime(me: Me, subject: string, on: boolean) {
   const [here, setHere] = useState(true);
   const [timesLeft, setTimesLeft] = useState(0);
-  const [studiedMs, setStudiedMs] = useState(0);
-  const save = useRef(() => {});
+  const total = useRef({ studiedMs: 0, timesLeft: 0 });
+  const setCounting = useRef((_: boolean) => {});
 
   useEffect(() => {
     const id = crypto.randomUUID();
     const startedAt = new Date().toISOString();
-    let studied = 0;
-    let left = 0;
-    let since: number | null = performance.now();
+    const sum = { studiedMs: 0, timesLeft: 0 };
+    total.current = sum;
+    let since: number | null = null;
+    let counting = false;
 
     const count = () => {
-      if (since === null) return;
       const now = performance.now();
-      studied += now - since;
-      since = now;
+      if (since !== null) sum.studiedMs += now - since;
+      since = counting && !document.hidden ? now : null;
     };
-    save.current = () => {
+    setCounting.current = (value) => {
+      counting = value;
       count();
-      remember({ id, studentId: me.id, subject, startedAt, studiedMs: studied, timesLeft: left });
+    };
+    const save = () => {
+      count();
+      remember({ id, studentId: me.id, subject, startedAt, ...sum });
     };
     const onVisibility = () => {
-      if (document.hidden) {
-        left++;
-        save.current();
-        since = null;
-      } else {
-        since = performance.now();
-      }
-      setTimesLeft(left);
+      if (document.hidden && counting) sum.timesLeft++;
+      save();
+      setTimesLeft(sum.timesLeft);
       setHere(!document.hidden);
     };
-    const clock = setInterval(() => {
-      count();
-      setStudiedMs(studied);
-    }, 1_000);
-    const saver = setInterval(() => save.current(), 10_000);
-    const onHide = () => save.current();
+    const saver = setInterval(save, 10_000);
     document.addEventListener("visibilitychange", onVisibility);
-    addEventListener("pagehide", onHide);
-    phone?.startLearning(subject);
+    addEventListener("pagehide", save);
 
     return () => {
-      phone?.stopLearning();
-      clearInterval(clock);
       clearInterval(saver);
       document.removeEventListener("visibilitychange", onVisibility);
-      removeEventListener("pagehide", onHide);
-      save.current();
+      removeEventListener("pagehide", save);
+      save();
       void sendSessions(me.id);
     };
   }, [me.id, subject]);
+  useEffect(() => setCounting.current(on), [on]);
 
-  return { here, timesLeft, studiedMs };
+  return { here, timesLeft, total };
 }
 
 type RoomProps = { me: Me; course: Course; lessonId: string; done: Done; onDone: () => void };
 
-/** The lesson and nothing else, then a short summary once the student has left. */
-export function Room(props: RoomProps) {
-  const [summary, setSummary] = useState<Summary | null>(null);
-  // The open room is gone by the time the summary shows, so the phone is already unlocked and the time saved.
-  return summary ? <Leaving summary={summary} course={props.course} /> : <OpenRoom {...props} onLeave={setSummary} />;
-}
-
-function OpenRoom({ me, course, lessonId, done, onDone, onLeave }: RoomProps & { onLeave: (summary: Summary) => void }) {
-  const time = useStudyTime(me, course.subject);
+/** The lesson and nothing else. */
+export function Room({ me, course, lessonId, done, onDone }: RoomProps) {
+  const { on, addVisit } = useStudy();
+  const time = useStudyTime(me, course.subject, on);
   const [finished, setFinished] = useState<Set<string>>(new Set());
   const [noticeClosed, setNoticeClosed] = useState(0);
   const room = useRef<HTMLDivElement>(null);
@@ -95,6 +78,11 @@ function OpenRoom({ me, course, lessonId, done, onDone, onLeave }: RoomProps & {
   const next = course.lessons[index + 1];
   const isDone = done.lessons.has(lessonId) || finished.has(lessonId);
   const doneCount = course.lessons.filter((l) => done.lessons.has(l.id) || finished.has(l.id)).length;
+
+  // Runs after the time has been added up, because its effect comes later in this component.
+  const lessons = useRef(0);
+  lessons.current = finished.size;
+  useEffect(() => () => addVisit({ ...time.total.current, lessons: lessons.current }), [time.total, addVisit]);
 
   useEffect(() => {
     scrollTo(0, 0);
@@ -105,22 +93,17 @@ function OpenRoom({ me, course, lessonId, done, onDone, onLeave }: RoomProps & {
     setFinished((old) => (done.lessons.has(lessonId) ? old : new Set(old).add(lessonId)));
     onDone();
   }
-  const leave = () => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    onLeave({ studiedMs: time.studiedMs, timesLeft: time.timesLeft, lessons: finished.size });
-  };
 
   return (
     <div className="room" ref={room} tabIndex={-1}>
-      <header>
+      <StudyBar>
         <Nest part={doneCount / course.lessons.length} size={44} />
         <p>
           <strong>{course.title}</strong>
-          <span>
+          <a href={`#/course/${course.id}`}>
             Lesson {index + 1} of {course.lessons.length}
-          </span>
+          </a>
         </p>
-        <time aria-label="Time studied">{duration(Math.floor(time.studiedMs / 60_000) * 60_000)}</time>
         {!phone && document.fullscreenEnabled && (
           <button
             className="quiet wide-only"
@@ -129,10 +112,7 @@ function OpenRoom({ me, course, lessonId, done, onDone, onLeave }: RoomProps & {
             Full screen
           </button>
         )}
-        <button className="outline" onClick={leave}>
-          Finish studying
-        </button>
-      </header>
+      </StudyBar>
       {time.here && time.timesLeft > noticeClosed && (
         <div className="away" role="status">
           <p>You left the lesson {count(time.timesLeft, "time")}. The clock and the video stopped while you were away.</p>
@@ -145,11 +125,11 @@ function OpenRoom({ me, course, lessonId, done, onDone, onLeave }: RoomProps & {
         key={lessonId}
         lessonId={lessonId}
         title={info.title}
-        here={time.here}
+        here={time.here && on}
         isDone={isDone}
         nextTitle={next?.title}
         onComplete={complete}
-        onNext={() => (next ? go(`learn/${course.id}/${next.id}`, true) : leave())}
+        onNext={() => (next ? go(`learn/${course.id}/${next.id}`, true) : go(`course/${course.id}`, true))}
       />
     </div>
   );
@@ -250,27 +230,5 @@ function MyNote({ lesson }: { lesson: Lesson }) {
       />
       <small role="status">{failed ? "Not saved yet. Check your internet." : text === saved ? (text ? "Saved" : "") : "Saving"}</small>
     </aside>
-  );
-}
-
-function Leaving({ summary, course }: { summary: Summary; course: Course }) {
-  return (
-    <div className="room leaving">
-      <main>
-        <Nest size={120} />
-        <h1>{summary.studiedMs < 60_000 ? "Come back when you are ready" : `You studied for ${duration(summary.studiedMs)}`}</h1>
-        <p>
-          {summary.lessons > 0 && `You finished ${count(summary.lessons, "lesson")}. `}
-          {summary.studiedMs < 60_000 ? "" : summary.timesLeft === 0 ? "You never left the lesson." : `You left the lesson ${count(summary.timesLeft, "time")}.`}
-          {phone && " Your other apps are open again."}
-        </p>
-        <div className="actions">
-          <button onClick={() => go("home", true)}>Go to my home page</button>
-          <button className="outline" onClick={() => go(`course/${course.id}`, true)}>
-            Back to the course
-          </button>
-        </div>
-      </main>
-    </div>
   );
 }

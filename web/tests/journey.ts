@@ -1,5 +1,11 @@
 import { expect, type Page } from "@playwright/test";
 
+/** Chooses 25 minutes on the page that shows before the first lesson. */
+export async function startStudying(page: Page) {
+  await page.getByRole("button", { name: "25 min" }).click();
+  await expect(page.getByRole("button", { name: "End study time" })).toBeVisible();
+}
+
 /** What EduNest is for, from start to end: a student registers and learns, then the parent reads the report. */
 export async function journey(page: Page, { email, parentPhone }: { email: string; parentPhone: string }) {
   await page.goto("/");
@@ -19,6 +25,7 @@ export async function journey(page: Page, { email, parentPhone }: { email: strin
   await expect(page.getByRole("heading", { name: /Kiran/ })).toBeVisible();
 
   await page.getByRole("link", { name: "Start the lesson" }).click();
+  await startStudying(page);
   await expect(page.getByRole("navigation")).toHaveCount(0);
   const questions = page.getByRole("group");
   const mark = page.getByRole("button", { name: /check/i });
@@ -30,7 +37,8 @@ export async function journey(page: Page, { email, parentPhone }: { email: strin
 
   await page.getByLabel("My notes").fill("Remember this one");
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Finish studying" }).click();
+  await page.getByRole("button", { name: "End study time" }).click();
+  await page.getByRole("button", { name: "End now" }).click();
   await expect(page.getByText("You finished 1 lesson.")).toBeVisible();
   await page.getByRole("button", { name: "Go to my home page" }).click();
 

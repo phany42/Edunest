@@ -60,4 +60,5 @@ for shot in $(adb shell ls /data/local/tmp/ | tr -d '\r' | grep '^shot-.*png$');
     adb pull "/data/local/tmp/$shot" "$OUT/${shot#shot-}"
 done
 adb logcat -d -t 3000 > "$OUT/logcat.txt"
+[ $failed = 0 ] || adb logcat -d -s EduNestTest AndroidRuntime
 exit $failed

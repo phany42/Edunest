@@ -6,6 +6,7 @@ import { StudentPortal } from "./pages/Student";
 import { platform, practice } from "./platform";
 import { type Me, Problem } from "./platform/types";
 import { go, useRoute } from "./route";
+import { isStudying } from "./study/times";
 import { UnlockGate } from "./Unlock";
 
 const AdminPortal = lazy(() => import("./admin/AdminPortal").then((m) => ({ default: m.AdminPortal })));
@@ -61,7 +62,7 @@ export function App() {
   }
   if (me.role === "admin") return <AdminHint onSignedOut={signedOut} />;
   return (
-    <UnlockGate asksFirst={wasSignedIn === true} onSignOut={() => void platform.signOut().then(signedOut)}>
+    <UnlockGate asksFirst={wasSignedIn === true} busy={isStudying} onSignOut={() => void platform.signOut().then(signedOut)}>
       {practice && page !== "learn" && (
         <p className="practice no-print">Practice version with sample content. Everything stays on this device.</p>
       )}

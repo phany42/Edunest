@@ -1,6 +1,6 @@
 import { courses as content } from "../content/courses";
 import { library, opportunities } from "../content/links";
-import { type Platform, Problem, type Report, type Session } from "./types";
+import { type Platform, Problem, type Report, type Session, type StudyTime } from "./types";
 
 /** The code that every parent uses in the practice version, because it cannot send an SMS. */
 export const PRACTICE_CODE = "123456";
@@ -22,6 +22,7 @@ type Student = {
   notes: Record<string, string>;
   saved: string[];
   sessions: Session[];
+  studyTimes: StudyTime[];
 };
 type Store = { students: Student[]; signedIn: { role: "student" | "parent"; id: string } | null };
 
@@ -30,7 +31,11 @@ const lessons = content.flatMap((course) => course.lessons.map((lesson) => ({ ..
 
 function read(): Store {
   const saved = localStorage.getItem(KEY);
-  return saved ? JSON.parse(saved) : { students: [], signedIn: null };
+  if (!saved) return { students: [], signedIn: null };
+  const store: Store = JSON.parse(saved);
+  // Whoever used an earlier version of EduNest has none yet.
+  for (const student of store.students) student.studyTimes ??= [];
+  return store;
 }
 const write = (store: Store) => localStorage.setItem(KEY, JSON.stringify(store));
 
@@ -128,6 +133,7 @@ function sampleStudent(): Student {
       studiedMs: minutes * 60_000,
       timesLeft,
     })),
+    studyTimes: [],
   };
 }
 
@@ -189,6 +195,7 @@ export function practicePlatform(): PracticePlatform {
         notes: {},
         saved: [],
         sessions: [],
+        studyTimes: [],
       };
       store.students.push(made);
       store.signedIn = { role: "student", id: made.id };
@@ -269,6 +276,11 @@ export function practicePlatform(): PracticePlatform {
       if (!owner || owner.sessions.some((s) => s.id === session.id)) return;
       owner.sessions.push(session);
       write(store);
+    },
+    async addStudyTime(time) {
+      change((s) => {
+        if (!s.studyTimes.some((t) => t.id === time.id)) s.studyTimes.push(time);
+      });
     },
 
     async report() {

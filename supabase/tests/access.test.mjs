@@ -74,6 +74,22 @@ test('a student cannot change role, parent phone or user ID', async () => {
   assert.equal((await as(RAVI, 'select class_level from students'))[0].class_level, null)
 })
 
+test('study times are own only and cannot be changed', async () => {
+  const add = (who, student, minutes, start = 'now()') =>
+    as(who, `insert into study_times values (gen_random_uuid(), $1, ${start}, $2, true)`, [student, minutes])
+  await add(ASHA, ASHA, 25)
+  await assert.rejects(add(ASHA, RAVI, 25), 'for someone else')
+  await assert.rejects(add(ASHA, ASHA, 14), 'too short')
+  await assert.rejects(add(ASHA, ASHA, 181), 'too long')
+  await assert.rejects(add(ASHA, ASHA, 25, "now() + interval '1 hour'"), 'in the future')
+  await refused(ASHA, 'update study_times set ended_early = false')
+  await refused(ASHA, 'delete from study_times')
+  assert.equal((await as(ASHA, 'select * from study_times')).length, 1)
+  assert.equal((await as(RAVI, 'select * from study_times')).length, 0)
+  assert.equal((await as(PARENT, 'select * from study_times')).length, 0)
+  await refused(null, 'select * from study_times')
+})
+
 test('study sessions: own only, no overlap, no future, no edits', async () => {
   await addSession(ASHA, ASHA, 5, 30)
   await refused(ASHA, `insert into study_sessions values (gen_random_uuid(), '${RAVI}', 'Maths', now() - interval '9 hours', 100, 100, 'COMPLETED')`)
@@ -195,8 +211,8 @@ test('only admins save lessons, and the quiz is replaced with the lesson', async
 
 test('deleting an account removes everything about it', async () => {
   await as(ASHA, 'select delete_my_account()')
-  for (const table of ['students', 'study_sessions', 'content_reports']) {
-    const column = { students: 'id', study_sessions: 'student_id', content_reports: 'reporter_id' }[table]
+  for (const table of ['students', 'study_sessions', 'study_times', 'content_reports']) {
+    const column = { students: 'id', study_sessions: 'student_id', study_times: 'student_id', content_reports: 'reporter_id' }[table]
     assert.equal((await db.query(`select * from ${table} where ${column} = '${ASHA}'`)).rows.length, 0)
   }
   assert.equal((await as(RAVI, 'select * from students')).length, 1)

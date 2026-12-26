@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.update
 
 data class FocusState(
     val session: FocusSession? = null,
+    /** Whether the last session lasted for its whole time. */
+    val ranOut: Boolean = false,
     val choices: Map<String, Boolean> = emptyMap(),
     val callers: Map<String, String> = emptyMap(),
 )
@@ -32,7 +34,7 @@ class FocusController(private val context: Context) {
     private val quiet = QuietMode(context, store)
     private var lock: AppLock? = null
 
-    private val _state = MutableStateFlow(FocusState(store.session, store.choices, store.callers))
+    private val _state = MutableStateFlow(FocusState(store.session, choices = store.choices, callers = store.callers))
     val state: StateFlow<FocusState> = _state.asStateFlow()
 
     /** Does nothing until the student has allowed the lock in Android's settings. */
@@ -69,7 +71,7 @@ class FocusController(private val context: Context) {
     fun resumeIfNeeded() {
         val session = _state.value.session ?: return
         if (isOver(session)) {
-            stop()
+            stop(ranOut = true)
         } else if (lock == null) {
             beginLock(session)
             // Android can refuse to start the service from the background. The alarm still ends the lock.
@@ -81,7 +83,7 @@ class FocusController(private val context: Context) {
     fun tick(screenOn: Boolean): Boolean {
         val session = _state.value.session ?: return false
         if (isOver(session)) {
-            stop()
+            stop(ranOut = true)
             return false
         }
         if (!Permissions.lockStillWorks(context)) {
@@ -93,7 +95,7 @@ class FocusController(private val context: Context) {
         return true
     }
 
-    fun stop() {
+    fun stop(ranOut: Boolean = false) {
         val session = _state.value.session ?: return
         // After Android restarts the app there is no lock object yet, but suspended apps must still be released.
         (lock ?: ManagedAppLock(context)).stop(session)
@@ -101,7 +103,7 @@ class FocusController(private val context: Context) {
         quiet.stop()
         alarms().cancel(endAlarmIntent())
         store.session = null
-        _state.update { it.copy(session = null) }
+        _state.update { it.copy(session = null, ranOut = ranOut) }
         val held = store.heldCalls
         if (held.isNotEmpty()) {
             store.heldCalls = emptyList()
@@ -139,7 +141,7 @@ class FocusController(private val context: Context) {
     }
 
     private fun beginLock(session: FocusSession) {
-        val appLock = if (ManagedAppLock.isAvailable(context)) ManagedAppLock(context) else OverlayAppLock(context, onEnd = ::stop)
+        val appLock = if (ManagedAppLock.isAvailable(context)) ManagedAppLock(context) else OverlayAppLock(context, onEnd = { stop() })
         lock = appLock
         appLock.start(session)
         quiet.start()

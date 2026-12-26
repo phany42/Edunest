@@ -36,6 +36,8 @@ import com.edunest.app.ui.UpdateScreen
 import com.edunest.app.web.PhoneScreens
 import com.edunest.app.web.SiteView
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -59,6 +61,10 @@ class MainActivity : FragmentActivity(), PhoneScreens {
             return
         }
         val site = SiteView(this, focus, this).also { this.site = it }
+        lifecycleScope.launch {
+            focus.state.distinctUntilChangedBy { it.session != null }.drop(1)
+                .collect { if (it.session == null) site.tellPageStudyEnded(it.ranOut) }
+        }
         setContent {
             EduNestTheme {
                 Box(Modifier.fillMaxSize().background(Mist)) {

@@ -42,6 +42,16 @@ export type Session = {
   timesLeft: number;
 };
 
+/** A study time that a student chose and that has ended. */
+export type StudyTime = {
+  id: string;
+  /** ISO time. */
+  startedAt: string;
+  /** With any time that was added later. */
+  plannedMinutes: number;
+  endedEarly: boolean;
+};
+
 export type Report = {
   studiedMs: number;
   sessions: number;
@@ -95,6 +105,7 @@ export interface Platform {
   submitQuiz(lessonId: string, answers: Record<string, number>): Promise<QuizResult>;
   saveNote(lessonId: string, body: string): Promise<void>;
   addSession(session: Session): Promise<void>;
+  addStudyTime(time: StudyTime): Promise<void>;
 
   report(): Promise<Report>;
   leaderboard(): Promise<LeaderboardRow[]>;

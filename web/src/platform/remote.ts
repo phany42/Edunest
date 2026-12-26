@@ -210,6 +210,16 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
       // Sent before, or refused for good because it overlaps another session. Trying again would not help.
       if (error && !["23505", "23P01", "23514", "42501"].includes(error.code)) throw explain(error);
     },
+    async addStudyTime(time) {
+      const { error } = await client.from("study_times").insert({
+        id: time.id,
+        student_id: (await user()).id,
+        started_at: time.startedAt,
+        planned_minutes: time.plannedMinutes,
+        ended_early: time.endedEarly,
+      });
+      if (error && !["23505", "23514", "42501"].includes(error.code)) throw explain(error);
+    },
 
     async report() {
       return toReport(await ask<ReportRow>(client.rpc("my_progress")));

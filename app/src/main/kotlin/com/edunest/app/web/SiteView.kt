@@ -74,6 +74,9 @@ class SiteView(
     /** Lets the open page notice that a permission changed. */
     fun tellPageAboutPhone() = tellPage("phonechange")
 
+    /** Tells the page that the lock ended without the page asking for it. */
+    fun tellPageStudyEnded(ranOut: Boolean) = tellPage("studychange", if (ranOut) "over" else "early")
+
     private fun tellPage(event: String, detail: String = "") =
         evaluateJavascript("dispatchEvent(new CustomEvent('$event', { detail: '$detail' }))", null)
 
@@ -104,10 +107,16 @@ class SiteView(
         }
 
         @JavascriptInterface
-        fun startLearning(subject: String) = activity.runOnUiThread { focus.start(180) }
+        fun startStudy(minutes: Int) = activity.runOnUiThread { focus.start(minutes) }
 
         @JavascriptInterface
-        fun stopLearning() = activity.runOnUiThread(focus::stop)
+        fun extendStudy(minutes: Int) = activity.runOnUiThread { focus.extend(minutes) }
+
+        @JavascriptInterface
+        fun stopStudy() = activity.runOnUiThread { focus.stop() }
+
+        @JavascriptInterface
+        fun studyLeftMs(): Long = focus.leftMs()
     }
 
     private inner class Pages : WebViewClientCompat() {
@@ -118,12 +127,12 @@ class SiteView(
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
             files.shouldInterceptRequest(request.url)
 
-        /** A freshly loaded page has no lesson open yet, so a lock left over from before must not stay. */
+        /** A freshly loaded page is not in study time yet, so a lock left over from before must not stay. */
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = focus.stop()
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             if (!request.isForMainFrame || request.url.host == WebViewAssetLoader.DEFAULT_DOMAIN) return false
-            // During a lesson nothing leads out of it, such as the player's "Watch on YouTube" link.
+            // During study time nothing leads out of EduNest, such as the player's "Watch on YouTube" link.
             if (focus.state.value.session == null) openOutside(request.url)
             return true
         }

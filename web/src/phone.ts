@@ -16,9 +16,15 @@ type PhoneBridge = {
   askUnlock(): void;
   /** Offers a message to the other apps on the phone, such as WhatsApp. */
   share(text: string): void;
-  /** Locks the other apps and silences notifications until stopLearning. */
-  startLearning(subject: string): void;
-  stopLearning(): void;
+  /**
+   * Locks the other apps and silences notifications for this long. When that ends, the page gets a "studychange" event
+   * with "over", or with "early" if the student ended it from the lock screen.
+   */
+  startStudy(minutes: number): void;
+  extendStudy(minutes: number): void;
+  stopStudy(): void;
+  /** 0 when nothing is locked. */
+  studyLeftMs(): number;
 };
 
 declare global {
@@ -29,7 +35,7 @@ declare global {
 
 export const phone = window.EduNestPhone ?? null;
 
-/** Whether lessons can lock other apps. True in a browser, where there is nothing to allow. */
+/** Whether study time can lock other apps. True in a browser, where there is nothing to allow. */
 export function useCanLock(): boolean {
   return useSyncExternalStore(
     (changed) => {

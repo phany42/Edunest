@@ -1,16 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { journey } from "./journey";
+import { journey, startStudying } from "./journey";
+import { asSampleStudent } from "./phone";
 
 // The practice version keeps everything in the browser, so these run without a server or the internet.
 test.beforeEach(async ({ context }) => {
   await context.route(/youtube/, (route) => route.abort());
 });
-
-const asSampleStudent = async (page: Page) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Look around as a sample student" }).click();
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-};
 
 /** Makes the page believe that the student went to another tab or app, and came back. */
 const setAway = (page: Page, away: boolean) =>
@@ -27,50 +22,17 @@ test("the clock stops and the visit is counted when a student leaves the lesson"
   await page.clock.install();
   await asSampleStudent(page);
   await page.getByRole("link", { name: "Start the lesson" }).click();
-  const time = page.getByLabel("Time studied");
-  await expect(time).toBeVisible();
+  await startStudying(page);
   await page.clock.runFor(120_000);
-  await expect(time).toHaveText(/^2 min/);
   await setAway(page, true);
   await page.clock.runFor(600_000);
   await setAway(page, false);
   await expect(page.getByText("You left the lesson 1 time.")).toBeVisible();
   await page.clock.runFor(60_000);
-  await expect(time).toHaveText(/^3 min/);
-  await page.getByRole("button", { name: "Finish studying" }).click();
+  await page.getByRole("button", { name: "End study time" }).click();
+  await page.getByRole("button", { name: "End now" }).click();
   await expect(page.getByRole("heading", { name: "You studied for 3 min" })).toBeVisible();
-});
-
-test("the phone is locked only while a lesson is open", async ({ page }) => {
-  await page.addInitScript(() => {
-    const calls: string[] = [];
-    Object.assign(window, {
-      calls,
-      allowed: false,
-      EduNestPhone: {
-        canLock: () => (window as unknown as { allowed: boolean }).allowed,
-        openLockSetup: () => calls.push("setup"),
-        chooseApps: () => calls.push("apps"),
-        share: () => calls.push("share"),
-        startLearning: (subject: string) => calls.push(`start ${subject}`),
-        stopLearning: () => calls.push("stop"),
-      },
-    });
-  });
-  const calls = () => page.evaluate(() => (window as unknown as { calls: string[] }).calls);
-  await asSampleStudent(page);
-  await page.getByRole("link", { name: "Start the lesson" }).click();
-  await page.getByRole("button", { name: "Set it up" }).click();
-  expect(await calls()).toEqual(["setup"]);
-  await page.evaluate(() => {
-    (window as unknown as { allowed: boolean }).allowed = true;
-    dispatchEvent(new Event("phonechange"));
-  });
-  await expect(page.getByRole("button", { name: "Finish studying" })).toBeVisible();
-  expect((await calls()).at(-1)).toMatch(/^start /);
-  await page.goBack();
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-  expect((await calls()).at(-1)).toBe("stop");
+  await expect(page.getByText("You left the lesson 1 time.")).toBeVisible();
 });
 
 for (const width of [360, 1280]) {
@@ -99,7 +61,9 @@ for (const width of [360, 1280]) {
     await expect(page.locator(".chapter").first()).toBeVisible();
     await check("course");
     await page.locator(".chapter a").first().click();
-    await expect(page.getByRole("button", { name: "Finish studying" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How long will you study?" })).toBeVisible();
+    await check("study-start");
+    await startStudying(page);
     await check("lesson");
     expect(problems).toEqual([]);
   });
