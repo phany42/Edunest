@@ -3,6 +3,10 @@
 An Android study app that keeps a student's phone free of distractions. During a study session, Instagram and other
 social apps are locked, notifications are silent, and YouTube stays open.
 
+| Choose what to study | Study session | A locked app |
+| --- | --- | --- |
+| ![Home screen](docs/screenshots/home.png) | ![Session with time left](docs/screenshots/session.png) | ![Lock screen](docs/screenshots/locked.png) |
+
 ## How it is organised
 
 | Folder | What it holds |

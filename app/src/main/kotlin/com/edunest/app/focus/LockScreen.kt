@@ -6,6 +6,7 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
+import android.os.Build
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -65,7 +66,17 @@ class LockScreen(
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         PixelFormat.OPAQUE,
-    )
+    ).apply {
+        // Covers the areas behind the status bar, the navigation bar and the camera cutout too.
+        if (Build.VERSION.SDK_INT >= 28) {
+            layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 30) fitInsetsTypes = 0
+    }
 
     private fun build(label: String): LinearLayout {
         val regular = ResourcesCompat.getFont(context, R.font.anek_telugu_400)

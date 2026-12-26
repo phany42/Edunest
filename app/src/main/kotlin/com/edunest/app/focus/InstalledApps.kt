@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.provider.Settings
+import android.provider.Telephony
 import android.telecom.TelecomManager
 import com.edunest.focus.InstalledApp
 
@@ -12,6 +13,8 @@ object InstalledApps {
     fun list(context: Context): List<InstalledApp> {
         val packages = context.packageManager
         val launchable = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        // The SMS app calls itself "social", but it receives bank and login codes, so it is not locked unless chosen.
+        val smsApp = Telephony.Sms.getDefaultSmsPackage(context)
         return packages.queryIntentActivities(launchable, 0)
             .map { it.activityInfo.applicationInfo }
             .distinctBy { it.packageName }
@@ -20,9 +23,11 @@ object InstalledApps {
                 InstalledApp(
                     packageName = it.packageName,
                     label = it.loadLabel(packages).toString(),
-                    isSocialOrGame = it.category == ApplicationInfo.CATEGORY_SOCIAL ||
-                        it.category == ApplicationInfo.CATEGORY_GAME ||
-                        it.flags and ApplicationInfo.FLAG_IS_GAME != 0,
+                    isSocialOrGame = it.packageName != smsApp && (
+                        it.category == ApplicationInfo.CATEGORY_SOCIAL ||
+                            it.category == ApplicationInfo.CATEGORY_GAME ||
+                            it.flags and ApplicationInfo.FLAG_IS_GAME != 0
+                        ),
                 )
             }
             .sortedBy { it.label.lowercase() }

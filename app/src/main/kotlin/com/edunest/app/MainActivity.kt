@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.edunest.app.focus.FocusController
 import com.edunest.app.focus.Permissions
@@ -53,6 +55,13 @@ private fun EduNest(focus: FocusController, visits: Int) {
     LaunchedEffect(visits) { if (!Permissions.canLock(context)) setupDone = false }
 
     val session = state.session
+    val activity = LocalActivity.current
+    LaunchedEffect(session == null) {
+        // The session screen is dark, so the status bar needs light icons there.
+        activity?.window?.let {
+            WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightStatusBars = session == null
+        }
+    }
     when {
         session != null -> SessionScreen(
             session = session,
