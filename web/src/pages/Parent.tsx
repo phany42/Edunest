@@ -3,7 +3,7 @@ import { Nest } from "../art";
 import { count, duration, firstName } from "../format";
 import { phone } from "../phone";
 import { platform } from "../platform";
-import type { Child, Me, Report } from "../platform/types";
+import type { Child, DayReport, Me, Report } from "../platform/types";
 import { Alert, Loaded, useAction } from "../ui";
 import { useLoad } from "../useLoad";
 import { Account } from "./Account";
@@ -64,7 +64,7 @@ function Approve({ child, onApproved }: { child: Child; onApproved: () => void }
     <>
       <h1>Is {child.name} your child?</h1>
       <p>
-        {child.name} registered with your number. If you approve, you can see the weekly report. EduNest keeps your child's name, email, class,
+        {child.name} registered with your number. If you approve, you can see a report of each day and week. EduNest keeps your child's name, email, class,
         study time and quiz scores, and your name and number. You can ask for all of it to be deleted at any time.
       </p>
       <Alert>{problem}</Alert>
@@ -85,6 +85,13 @@ function Approve({ child, onApproved }: { child: Child; onApproved: () => void }
   );
 }
 
+/** Today in one sentence, for the top of the page and for sharing. */
+function todayInWords(name: string, { studiedMs, lessons }: DayReport): string {
+  const finished = lessons.length > 0 && `finished ${count(lessons.length, "lesson")}`;
+  if (studiedMs === 0) return finished ? `${name} ${finished} today` : `${name} has not studied on EduNest today`;
+  return `${name} studied for ${duration(studiedMs)} today${finished ? ` and ${finished}` : ""}`;
+}
+
 /** The week in one sentence, for the top of the page and for sharing. */
 function inWords(name: string, report: Report): string {
   const days = report.days.filter((d) => d.studiedMs > 0).length;
@@ -96,13 +103,15 @@ function inWords(name: string, report: Report): string {
 function ChildReport({ child, report }: { child: Child; report: Report }) {
   const [shared, setShared] = useState("");
   const name = firstName(child.name);
-  const headline = inWords(name, report);
+  const headline = todayInWords(name, report.today);
+  const week = inWords(name, report);
   const weak = report.quizzes.find((q) => q.score * 2 < q.total);
   const strong = report.quizzes.find((q) => q.score === q.total);
 
   async function share() {
     const text = [
       `${headline}.`,
+      `${week}.`,
       `Lessons finished this week: ${report.lessonsThisWeek}.`,
       report.quizPercent !== null && `Quiz answers right: ${report.quizPercent}%.`,
       report.subjects.length > 0 && `Subjects: ${report.subjects.map((s) => `${s.subject} ${duration(s.studiedMs)}`).join(", ")}.`,
@@ -124,7 +133,10 @@ function ChildReport({ child, report }: { child: Child; report: Report }) {
 
   return (
     <>
-      <h1>{headline}</h1>
+      <div>
+        <h1>{headline}</h1>
+        <p>{week}.</p>
+      </div>
       {weak ? (
         <p>
           {name} found “{weak.lesson}” in {weak.subject} hard. It could help to go through that lesson together.

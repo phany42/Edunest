@@ -40,6 +40,7 @@ async function ask<T>(query: PromiseLike<{ data: unknown; error: Failure | null 
 }
 
 type ReportRow = {
+  today: { studied_ms: number; lessons: string[]; right: number; answered: number; ended_early: number; times_left: number };
   studied_ms: number;
   sessions: number;
   times_left: number;
@@ -55,6 +56,14 @@ type ReportRow = {
 };
 
 const toReport = (r: ReportRow): Report => ({
+  today: {
+    studiedMs: r.today.studied_ms,
+    lessons: r.today.lessons,
+    right: r.today.right,
+    answered: r.today.answered,
+    endedEarly: r.today.ended_early,
+    timesLeft: r.today.times_left,
+  },
   studiedMs: r.studied_ms,
   sessions: r.sessions,
   timesLeft: r.times_left,

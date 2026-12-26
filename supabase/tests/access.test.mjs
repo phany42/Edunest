@@ -383,6 +383,27 @@ test('openings say where they are for, and every link is safe', async () => {
   await assert.rejects(as(ADMIN, "update opportunities set sector = 'secret'"), 'an unknown sector')
 })
 
+test("today's report counts one Indian day", async () => {
+  await db.exec(`delete from study_sessions where student_id = '${QUIET}'; delete from play_answers; delete from study_times where student_id = '${QUIET}';
+    delete from completed_lessons where student_id = '${QUIET}'`)
+  const at = (time) => `(((now() at time zone 'Asia/Kolkata')::date - 3) + time '${time}') at time zone 'Asia/Kolkata'`
+  const session = (start, minutes) => db.exec(`insert into study_sessions (id, student_id, subject, started_at, planned_ms, studied_ms, outcome, times_left)
+    values (gen_random_uuid(), '${QUIET}', 'Maths', ${start}, 600000, ${minutes} * 60000, 'COMPLETED', 1)`)
+  await session(`${at('00:10')}`, 7)
+  await session(`${at('00:10')} - interval '20 minutes'`, 5)
+  await db.exec(`insert into completed_lessons (student_id, lesson_id, completed_at) values ('${QUIET}', 'newton-first', ${at('09:00')});
+    insert into study_times values (gen_random_uuid(), '${QUIET}', ${at('09:00')}, 25, true)`)
+  await answered(QUIET, 1, true, at('09:00'))
+  await answered(QUIET, 2, false, at('09:00'))
+  const day = async (ago) => (await db.query(`select private.day_report('${QUIET}', (now() at time zone 'Asia/Kolkata')::date - ${ago}) as r`)).rows[0].r
+  const title = (await db.query("select title from lessons where id = 'newton-first'")).rows[0].title
+  assert.deepEqual(await day(3), { studied_ms: 420000, lessons: [title], right: 1, answered: 2, ended_early: 1, times_left: 1 })
+  assert.deepEqual(await day(4), { studied_ms: 300000, lessons: [], right: 0, answered: 0, ended_early: 0, times_left: 1 })
+  const [{ r }] = await as(QUIET, 'select my_progress() as r')
+  assert.deepEqual(r.today, { studied_ms: 0, lessons: [], right: 0, answered: 0, ended_early: 0, times_left: 0 })
+  await refused(QUIET, `select private.day_report('${RAVI}', current_date)`)
+})
+
 test('a profile and applications are read by their student only', async () => {
   const [{ id: opening }] = await as(QUIET, 'select id from opportunities limit 1')
   await as(QUIET, "insert into student_cvs (student_id, headline) values ($1, 'B.Sc. student')", [QUIET])

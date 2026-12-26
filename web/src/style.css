@@ -1508,3 +1508,11 @@ section > .links {
 .jobs span {
   color: var(--slate);
 }
+.today {
+  grid-column: 1 / -1;
+}
+.today ul {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}

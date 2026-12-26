@@ -55,7 +55,20 @@ export type StudyTime = {
   endedEarly: boolean;
 };
 
+/** What a student did on one Indian day. */
+export type DayReport = {
+  studiedMs: number;
+  /** Titles of the lessons finished. */
+  lessons: string[];
+  right: number;
+  answered: number;
+  /** Study times stopped before their end. */
+  endedEarly: number;
+  timesLeft: number;
+};
+
 export type Report = {
+  today: DayReport;
   studiedMs: number;
   sessions: number;
   timesLeft: number;

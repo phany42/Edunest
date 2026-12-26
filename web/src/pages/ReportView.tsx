@@ -1,6 +1,6 @@
 import { subjectColour } from "../art";
 import { count, duration, weekday } from "../format";
-import type { Report } from "../platform/types";
+import type { DayReport, Report } from "../platform/types";
 import { Bar } from "../ui";
 
 /** One student's week, the same for the student and the parent. */
@@ -9,6 +9,7 @@ export function ReportView({ report }: { report: Report }) {
   const subjectMost = Math.max(1, ...report.subjects.map((s) => s.studiedMs));
   return (
     <div className="report">
+      <Today day={report.today} />
       <dl className="figures">
         <div>
           <dt>Studied this week</dt>
@@ -122,5 +123,26 @@ export function ReportView({ report }: { report: Report }) {
         </section>
       )}
     </div>
+  );
+}
+
+function Today({ day }: { day: DayReport }) {
+  if (day.studiedMs === 0 && day.lessons.length === 0 && day.answered === 0) return null;
+  const facts = [
+    `Studied for ${duration(day.studiedMs)}.`,
+    day.lessons.length > 0 && `Finished ${day.lessons.map((title) => `“${title}”`).join(", ")}.`,
+    day.answered > 0 && `${day.right} of ${count(day.answered, "answer")} right.`,
+    day.timesLeft > 0 && `Left a lesson ${count(day.timesLeft, "time")}.`,
+    day.endedEarly > 0 && `Ended study time early ${count(day.endedEarly, "time")}.`,
+  ].filter(Boolean);
+  return (
+    <section className="today">
+      <h2>Today</h2>
+      <ul>
+        {facts.map((fact) => (
+          <li key={String(fact)}>{fact}</li>
+        ))}
+      </ul>
+    </section>
   );
 }

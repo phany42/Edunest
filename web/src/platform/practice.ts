@@ -2,6 +2,7 @@ import { colleges } from "../content/colleges";
 import { courses as content } from "../content/courses";
 import { library, opportunities } from "../content/links";
 import { careerQuestions, markCareerExam } from "./practice/career";
+import { dayReport } from "./practice/day";
 import { type Answer, finishRound, indianDay, myRank, ranks, remember, startRound, streak, strengthen } from "./practice/play";
 import { type Application, type CareerResult, type Cv, type Platform, Problem, type Report, type Session, type StudyTime } from "./types";
 
@@ -79,6 +80,7 @@ function reportFor(student: Student): Report {
   const total = best.reduce((n, a) => n + a.total, 0);
   const finished = Object.keys(student.completed);
   return {
+    today: dayReport(student, days[6]),
     studiedMs: sum(week),
     sessions: week.length,
     timesLeft: week.reduce((n, s) => n + s.timesLeft, 0),
