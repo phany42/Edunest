@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.edunest.app.R
@@ -104,7 +105,7 @@ fun HomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         ChoiceRow(
                             title = stringResource(R.string.level_social),
-                            detail = stringResource(R.string.level_social_detail, socialCount),
+                            detail = pluralStringResource(R.plurals.level_social_detail, socialCount, socialCount),
                             selected = level == LockLevel.SOCIAL_AND_GAMES,
                             onClick = { level = LockLevel.SOCIAL_AND_GAMES },
                         )

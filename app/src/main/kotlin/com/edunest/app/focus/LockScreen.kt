@@ -107,6 +107,7 @@ class LockScreen(
                 text = context.getString(R.string.lock_title, label)
                 typeface = bold
                 textSize = 34f
+                setLineSpacing(0f, 0.75f)
                 setTextColor(white)
             },
         )

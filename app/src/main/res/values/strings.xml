@@ -25,7 +25,10 @@
     <string name="home_duration">For how long?</string>
     <string name="home_lock">What should be locked?</string>
     <string name="level_social">Social apps and games</string>
-    <string name="level_social_detail">%1$d apps on this phone</string>
+    <plurals name="level_social_detail">
+        <item quantity="one">%1$d app on this phone</item>
+        <item quantity="other">%1$d apps on this phone</item>
+    </plurals>
     <string name="level_everything">Everything except study apps</string>
     <string name="level_everything_detail">Only YouTube, Phone and Settings stay open</string>
     <string name="home_choose_apps">Choose apps</string>
@@ -46,7 +49,10 @@
 
     <!-- Session -->
     <string name="session_left">left of %1$s</string>
-    <string name="session_locked">%1$d apps are locked and notifications are silent.</string>
+    <plurals name="session_locked">
+        <item quantity="one">%1$d app is locked and notifications are silent.</item>
+        <item quantity="other">%1$d apps are locked and notifications are silent.</item>
+    </plurals>
     <string name="session_open_youtube">Open YouTube</string>
     <string name="session_end">End session early</string>
     <string name="end_title">End this session?</string>

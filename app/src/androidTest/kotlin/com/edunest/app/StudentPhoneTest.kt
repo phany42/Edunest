@@ -123,6 +123,7 @@ class StudentPhoneTest {
     @Test
     fun appsScreenListsTheSocialAppAsLocked() {
         phone.open(phone.context.packageName)
+        assertTrue(phone.sees("What are you studying?"))
         phone.tapExactly("Choose apps")
         assertTrue(phone.sees("Test social app"))
         phone.screenshot("apps")
