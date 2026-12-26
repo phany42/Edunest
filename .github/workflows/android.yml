@@ -78,3 +78,24 @@ jobs:
         with:
           name: screenshots-api${{ matrix.api-level }}
           path: build/shots
+
+  # Refreshes the pictures in docs/screenshots when a commit message asks for it.
+  screenshots:
+    needs: emulator
+    if: always() && github.event_name == 'push' && contains(github.event.head_commit.message, '[screenshots]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: screenshots-api35
+          path: shots
+      - run: |
+          mkdir -p docs/screenshots
+          cp shots/*.png docs/screenshots/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          git commit -m "Update screenshots" && git push

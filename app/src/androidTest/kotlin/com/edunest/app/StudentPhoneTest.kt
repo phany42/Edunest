@@ -52,9 +52,9 @@ class StudentPhoneTest {
         phone.tap("End session early")
         assertTrue(phone.sees("End this session?"))
         phone.screenshot("end")
-        phone.tap("End session")
-        // The dialog title also contains these words, so ending is confirmed through the state.
-        if (phone.focus.state.value.session != null) phone.endAnySession()
+        phone.tapExactly("End session")
+        assertTrue(phone.sees("What are you studying?"))
+        assertEquals(Outcome.ENDED_EARLY, phone.focus.state.value.history.first().outcome)
 
         phone.open(SOCIAL_APP)
         assertTrue("The app must open normally afterwards", phone.sees("Endless feed"))
@@ -123,7 +123,7 @@ class StudentPhoneTest {
     @Test
     fun appsScreenListsTheSocialAppAsLocked() {
         phone.open(phone.context.packageName)
-        phone.tap("Choose apps")
+        phone.tapExactly("Choose apps")
         assertTrue(phone.sees("Test social app"))
         phone.screenshot("apps")
         phone.tap("Back")

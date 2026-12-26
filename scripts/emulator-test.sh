@@ -25,6 +25,8 @@ adb shell appops set $APP GET_USAGE_STATS allow
 adb shell appops set $APP SYSTEM_ALERT_WINDOW allow
 adb shell cmd notification allow_dnd $APP
 adb shell pm grant $APP android.permission.POST_NOTIFICATIONS
+# YouTube would otherwise open behind its own notification prompt. It is missing on some emulator images.
+adb shell pm grant com.google.android.youtube android.permission.POST_NOTIFICATIONS || true
 run StudentPhoneTest
 
 adb shell dpm set-device-owner "$APP/.focus.SchoolAdminReceiver"

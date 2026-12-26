@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.edunest.app.focus.FocusController
@@ -30,6 +31,15 @@ class Phone {
     fun tap(text: String) {
         check(sees(text)) { "\"$text\" is not on screen" }
         device.findObject(By.textContains(text)).click()
+    }
+
+    /** Taps a button whose whole label is [text], scrolling down to it first if needed. */
+    fun tapExactly(text: String) {
+        val button = By.text(text)
+        if (!device.wait(Until.hasObject(button), 2_000)) {
+            device.findObject(By.scrollable(true))?.scrollUntil(Direction.DOWN, Until.hasObject(button))
+        }
+        checkNotNull(device.findObject(button)) { "\"$text\" is not on screen" }.click()
     }
 
     fun <T> onMain(block: () -> T): T {
