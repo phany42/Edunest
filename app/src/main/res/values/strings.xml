@@ -66,6 +66,7 @@
     <string name="hidden_number">Hidden number</string>
 
     <!-- Website inside the app -->
+    <string name="unlock_title">Open EduNest</string>
     <string name="no_browser">No app on this phone can open this link.</string>
     <string name="update_title">One update is needed</string>
     <string name="update_body">Lessons need a newer version of Android System WebView. Update it in the Play Store, then open EduNest again.</string>

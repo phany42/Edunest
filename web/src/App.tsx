@@ -6,6 +6,7 @@ import { StudentPortal } from "./pages/Student";
 import { platform, practice } from "./platform";
 import { type Me, Problem } from "./platform/types";
 import { go, useRoute } from "./route";
+import { UnlockGate } from "./Unlock";
 
 const AdminPortal = lazy(() => import("./admin/AdminPortal").then((m) => ({ default: m.AdminPortal })));
 
@@ -14,9 +15,14 @@ export function App() {
   const [me, setMe] = useState<Me | null | "loading">("loading");
   const [problem, setProblem] = useState("");
 
+  // True only when somebody was still signed in as EduNest opened.
+  const [wasSignedIn, setWasSignedIn] = useState<boolean | null>(null);
+
   const load = useCallback(async () => {
     try {
-      setMe(await platform.me());
+      const found = await platform.me();
+      setMe(found);
+      setWasSignedIn((old) => (found ? (old ?? true) : false));
       setProblem("");
     } catch (error) {
       setProblem(error instanceof Problem ? error.message : "EduNest could not open. Try again in a few minutes.");
@@ -55,7 +61,7 @@ export function App() {
   }
   if (me.role === "admin") return <AdminHint onSignedOut={signedOut} />;
   return (
-    <>
+    <UnlockGate asksFirst={wasSignedIn === true} onSignOut={() => void platform.signOut().then(signedOut)}>
       {practice && page !== "learn" && (
         <p className="practice no-print">Practice version with sample content. Everything stays on this device.</p>
       )}
@@ -64,7 +70,7 @@ export function App() {
       ) : (
         <StudentPortal me={me} onSignedOut={signedOut} onChanged={load} />
       )}
-    </>
+    </UnlockGate>
   );
 }
 

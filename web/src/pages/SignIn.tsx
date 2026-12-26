@@ -4,6 +4,7 @@ import { platform, practice } from "../platform";
 import { mobileNumber } from "../platform/types";
 import { go } from "../route";
 import { Alert, Field, Form, useAction } from "../ui";
+import { UnlockSwitch } from "../Unlock";
 
 export const levels = [
   "Class 6",
@@ -179,6 +180,7 @@ export function Register({ onEntered }: Entered) {
     return (
       <Gate title="Your user ID" intro="You sign in with this ID and your password. Write it down or take a screenshot.">
         <output className="user-id">{`${userCode.slice(0, 2)} ${userCode.slice(2, 6)} ${userCode.slice(6)}`}</output>
+        <UnlockSwitch />
         <button
           onClick={() =>
             run(async () => {

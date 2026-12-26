@@ -9,6 +9,11 @@ type PhoneBridge = {
   canLock(): boolean;
   openLockSetup(): void;
   chooseApps(): void;
+  chooseCallers(): void;
+  /** True when the phone has a face, fingerprint or PIN lock that apps may use. */
+  canUnlock(): boolean;
+  /** Shows the phone's own check. The answer comes as a "phoneunlock" event with "yes" or "no". */
+  askUnlock(): void;
   /** Offers a message to the other apps on the phone, such as WhatsApp. */
   share(text: string): void;
   /** Locks the other apps and silences notifications until stopLearning. */

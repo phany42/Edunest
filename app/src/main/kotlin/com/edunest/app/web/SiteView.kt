@@ -19,6 +19,7 @@ import android.widget.Toast
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import com.edunest.app.R
@@ -40,11 +41,12 @@ interface PhoneScreens {
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor") // The pages are our own, and are made in code only.
 class SiteView(
-    private val activity: Activity,
+    private val activity: FragmentActivity,
     private val focus: FocusController,
     private val screens: PhoneScreens,
 ) : WebView(activity) {
     private val fullScreen = FullScreenVideo(activity)
+    private val unlock = Unlock(activity) { yes -> tellPage("phoneunlock", if (yes) "yes" else "no") }
 
     init {
         // With any other size the page cannot tell how tall the screen is.
@@ -70,7 +72,10 @@ class SiteView(
     }
 
     /** Lets the open page notice that a permission changed. */
-    fun tellPageAboutPhone() = evaluateJavascript("dispatchEvent(new Event('phonechange'))", null)
+    fun tellPageAboutPhone() = tellPage("phonechange")
+
+    private fun tellPage(event: String, detail: String = "") =
+        evaluateJavascript("dispatchEvent(new CustomEvent('$event', { detail: '$detail' }))", null)
 
     private inner class Bridge {
         // Android calls these on its own thread.
@@ -82,6 +87,12 @@ class SiteView(
 
         @JavascriptInterface
         fun chooseApps() = activity.runOnUiThread(screens::chooseApps)
+
+        @JavascriptInterface
+        fun canUnlock(): Boolean = unlock.isPossible()
+
+        @JavascriptInterface
+        fun askUnlock() = activity.runOnUiThread(unlock::ask)
 
         @JavascriptInterface
         fun chooseCallers() = activity.runOnUiThread(screens::chooseCallers)

@@ -104,6 +104,9 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
     implementation(libs.webkit)
+    implementation(libs.biometric)
+    // Biometric brings a version of this that is too old for the permission questions in this app.
+    implementation(libs.fragment)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.coroutines.android)
 

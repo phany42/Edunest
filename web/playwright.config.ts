@@ -15,7 +15,7 @@ export default defineConfig({
   workers: 1,
   use: { viewport: { width: 1280, height: 860 } },
   projects: [
-    { name: "practice", testMatch: "practice.spec.ts", use: { baseURL: "http://127.0.0.1:4173" } },
+    { name: "practice", testIgnore: "server.spec.ts", use: { baseURL: "http://127.0.0.1:4173" } },
     ...(withServer ? [{ name: "server", testMatch: "server.spec.ts", use: { baseURL: "http://127.0.0.1:4174" } }] : []),
   ],
   webServer: [preview("dist", 4173), ...(withServer ? [preview("dist-server", 4174)] : [])],
