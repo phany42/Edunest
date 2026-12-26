@@ -1,7 +1,9 @@
 package com.edunest.app.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,12 +17,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.edunest.app.R
 
 @Composable
 fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
@@ -68,5 +73,32 @@ fun ChoiceRow(title: String, detail: String, selected: Boolean, onClick: () -> U
             }
             RadioButton(selected = selected, onClick = null)
         }
+    }
+}
+
+@Composable
+fun TextAction(@StringRes text: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp)) {
+        Text(stringResource(text), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+fun BackButton(onClick: () -> Unit) = TextAction(R.string.back, onClick)
+
+@Composable
+fun Heading(@StringRes text: Int) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.headlineSmall,
+        modifier = Modifier.padding(top = 32.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+fun ValueRow(name: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.titleMedium)
     }
 }

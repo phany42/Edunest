@@ -75,6 +75,143 @@
     <string name="notification_interrupted_title">The app lock stopped</string>
     <string name="notification_interrupted_body">A permission was turned off, so your %1$s session ended.</string>
 
+    <!-- Tabs -->
+    <string name="tab_study">Study</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_opportunities">Opportunities</string>
+    <string name="tab_progress">Progress</string>
+
+    <!-- Loading and problems -->
+    <string name="loading">Loading</string>
+    <string name="try_again">Try again</string>
+    <string name="error_offline">No internet connection. Check it, then try again.</string>
+    <string name="error_other">EduNest could not do that. Try again in a few minutes.</string>
+    <string name="error_code">That code is not right or has run out. Check the SMS or ask for a new code.</string>
+    <string name="error_wait">Wait a minute before trying again.</string>
+    <string name="error_signed_out">Your sign-in has ended. Sign in again.</string>
+    <string name="error_no_app">No app on this phone can open this link.</string>
+    <string name="not_connected_title">Coming soon</string>
+    <string name="not_connected_body">Accounts and online content are not switched on in this version. Study sessions work without them.</string>
+    <string name="sign_in_needed_title">Sign in to see this</string>
+    <string name="sign_in_needed_body">With an account you get the study library, opportunities and a progress report.</string>
+    <string name="sign_in_or_register">Sign in or register</string>
+
+    <!-- Welcome -->
+    <string name="welcome_title">Study without distractions</string>
+    <string name="welcome_body">Lock social apps while you study, find lessons and scholarships, and see your progress.</string>
+    <string name="welcome_register">Create a student account</string>
+    <string name="welcome_student">Student sign in</string>
+    <string name="welcome_parent">Parent sign in</string>
+    <string name="welcome_skip">Study without an account</string>
+
+    <!-- Register -->
+    <string name="register_title">Create your account</string>
+    <string name="field_full_name">Your full name</string>
+    <string name="field_email">Email</string>
+    <string name="field_parent_name">Parent\'s name</string>
+    <string name="field_parent_phone">Parent\'s mobile number</string>
+    <string name="field_parent_phone_help">Your parent signs in with this number to see your progress.</string>
+    <string name="field_password">Password</string>
+    <string name="field_password_help">At least 8 characters</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="register_parent_agreed">My parent agrees that EduNest may keep these details and my study time.</string>
+    <string name="register_submit">Create account</string>
+    <string name="check_name">Enter the full name</string>
+    <string name="check_email">Enter an email address, such as asha@example.com</string>
+    <string name="check_phone">Enter a 10-digit mobile number</string>
+    <string name="check_password">Use at least 8 characters</string>
+    <string name="check_agreed">Ask your parent first, then tick this box</string>
+    <string name="user_id_title">Your user ID</string>
+    <string name="user_id_body">You sign in with this ID and your password. Write it down or take a screenshot.</string>
+    <string name="user_id_continue">Continue</string>
+
+    <!-- Sign in -->
+    <string name="student_sign_in_title">Student sign in</string>
+    <string name="field_user_id">User ID</string>
+    <string name="field_user_id_help">Forgot it? Use your email instead.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="parent_sign_in_title">Parent sign in</string>
+    <string name="parent_sign_in_body">Use the mobile number your child entered when they registered.</string>
+    <string name="field_mobile">Mobile number</string>
+    <string name="send_code">Send code</string>
+    <string name="code_sent">Enter the code sent by SMS to %1$s.</string>
+    <string name="field_code">Code</string>
+    <string name="change_number">Use another number</string>
+
+    <!-- Library -->
+    <string name="library_title">Study library</string>
+    <string name="library_empty">Nothing here yet for this subject.</string>
+    <string name="filter_all">All</string>
+    <string name="kind_video">Video</string>
+    <string name="kind_pdf">PDF</string>
+    <string name="kind_notes">Notes</string>
+    <string name="kind_model_paper">Model paper</string>
+    <string name="kind_website">Website</string>
+    <string name="source_checked">From %1$s, checked %2$s</string>
+    <string name="open">Open</string>
+    <string name="read">Read</string>
+    <string name="mark_done">Mark as done</string>
+    <string name="done">Done</string>
+    <string name="report">Report a problem</string>
+    <string name="report_title">What is wrong?</string>
+    <string name="report_broken">The link does not work</string>
+    <string name="report_wrong">The information is wrong</string>
+    <string name="report_unsafe">It is unsafe or asks for money</string>
+    <string name="report_sent">Thanks. An admin will check it.</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Opportunities -->
+    <string name="opportunities_title">Opportunities</string>
+    <string name="opportunities_warning">Never pay or share an OTP, password or bank details to apply.</string>
+    <string name="opportunities_empty">Nothing here yet.</string>
+    <string name="filter_saved">Saved</string>
+    <string name="filter_job">Jobs</string>
+    <string name="filter_internship">Internships</string>
+    <string name="filter_scholarship">Scholarships</string>
+    <string name="deadline">Apply by %1$s</string>
+    <string name="no_deadline">Check the site for dates</string>
+    <string name="fee">Fee: %1$s</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="open_official">Open official site</string>
+
+    <!-- Progress -->
+    <string name="progress_title">Last 7 days</string>
+    <string name="progress_studied">studied</string>
+    <plurals name="progress_sessions">
+        <item quantity="one">%1$d session, %2$d finished</item>
+        <item quantity="other">%1$d sessions, %2$d finished</item>
+    </plurals>
+    <plurals name="progress_lessons">
+        <item quantity="one">%1$d lesson done in total</item>
+        <item quantity="other">%1$d lessons done in total</item>
+    </plurals>
+    <string name="progress_subjects">By subject</string>
+    <string name="leaderboard_title">Leaderboard</string>
+    <string name="leaderboard_body">Study time in the last 7 days, from real sessions only.</string>
+    <string name="leaderboard_empty">Nobody is on the leaderboard this week.</string>
+    <string name="leaderboard_join">Join the leaderboard</string>
+    <string name="leaderboard_leave">Leave the leaderboard</string>
+    <string name="leaderboard_name">Name to show</string>
+    <string name="leaderboard_name_help">Everyone can see it, so do not use your real name.</string>
+    <string name="leaderboard_me">%1$s (you)</string>
+    <string name="account_title">Your account</string>
+    <string name="account_user_id">User ID: %1$s</string>
+    <string name="sign_out">Sign out</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_title">Delete this account?</string>
+    <string name="delete_body">Your details, study history and saved items are removed for good.</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="admin_notice">You are signed in as an admin. Manage EduNest on the admin website.</string>
+
+    <!-- Parent -->
+    <string name="parent_title">Your children</string>
+    <string name="parent_none">No student is registered with this number. Ask your child to check the number they entered.</string>
+    <string name="parent_approve_body">%1$s registered with your number. If this is your child, approve the account to see their progress. EduNest keeps their name, email, your name and number, and their study time.</string>
+    <string name="parent_approve">Approve and see progress</string>
+    <string name="session_library">Open study library</string>
+
     <string name="school_admin">EduNest school management</string>
 
     <string-array name="subjects">

@@ -40,6 +40,7 @@ fun SessionScreen(
     session: FocusSession,
     remainingMs: Long,
     onOpenYouTube: (() -> Unit)?,
+    onOpenLibrary: (() -> Unit)?,
     onEnd: () -> Unit,
 ) {
     var confirmingEnd by rememberSaveable { mutableStateOf(false) }
@@ -80,6 +81,15 @@ fun SessionScreen(
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (onOpenYouTube != null) {
                     MainButton(stringResource(R.string.session_open_youtube), onOpenYouTube)
+                }
+                if (onOpenLibrary != null) {
+                    TextButton(onClick = onOpenLibrary, modifier = Modifier.heightIn(min = 56.dp)) {
+                        Text(
+                            stringResource(R.string.session_library),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                        )
+                    }
                 }
                 TextButton(onClick = { confirmingEnd = true }, modifier = Modifier.heightIn(min = 56.dp)) {
                     Text(

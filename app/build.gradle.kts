@@ -15,6 +15,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1"
+        // The address and publishable key of the Supabase project. Both are safe to ship inside the app.
+        // Without them the app still runs study sessions, but has no accounts or online content.
+        buildConfigField("String", "SUPABASE_URL", "\"${providers.gradleProperty("edunest.supabaseUrl").get()}\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"${providers.gradleProperty("edunest.supabaseKey").get()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -28,7 +32,10 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -38,6 +45,7 @@ android {
 
 dependencies {
     implementation(project(":focus"))
+    implementation(project(":backend"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)

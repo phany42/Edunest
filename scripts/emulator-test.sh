@@ -7,6 +7,9 @@ OUT=build/shots
 mkdir -p "$OUT"
 failed=0
 
+# Shows the app a server on the machine that runs the emulator, when there is one.
+adb reverse tcp:54321 tcp:54321
+
 run() {
     adb shell am instrument -w -e class "$APP.$1" "$RUNNER" | tee "$OUT/$1.txt"
     grep -q '^OK (' "$OUT/$1.txt" || failed=1

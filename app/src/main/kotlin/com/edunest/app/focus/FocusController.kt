@@ -27,7 +27,11 @@ data class FocusState(
 )
 
 /** Starts, runs and ends study sessions. Used from the main thread only. */
-class FocusController(private val context: Context) {
+class FocusController(
+    private val context: Context,
+    private val signedInStudent: () -> String?,
+    private val onFinished: () -> Unit,
+) {
     private val store = FocusStore(context)
     private val quiet = QuietMode(context, store)
     private var lock: AppLock? = null
@@ -128,6 +132,7 @@ class FocusController(private val context: Context) {
             studiedMs = studiedMs ?: (session.durationMs - remaining),
             plannedMs = session.durationMs,
             outcome = outcome,
+            studentId = signedInStudent(),
         )
         val history = (listOf(finished) + _state.value.history).take(MAX_HISTORY)
         // After Android restarts the app there is no lock object yet, but suspended apps must still be released.
@@ -141,6 +146,13 @@ class FocusController(private val context: Context) {
         _state.update { it.copy(session = null, remainingMs = 0, history = history) }
         context.stopService(Intent(context, FocusService::class.java))
         SessionNotifications(context).showFinished(finished)
+        onFinished()
+    }
+
+    fun markUploaded(sessionId: String) {
+        val history = _state.value.history.map { if (it.id == sessionId) it.copy(uploaded = true) else it }
+        store.history = history
+        _state.update { it.copy(history = history) }
     }
 
     private fun startService() =
