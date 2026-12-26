@@ -19,7 +19,8 @@ const load = () =>
   rows<Student[]>(
     server()
       .from("students")
-      .select("id, user_code, parent_name, parent_phone, class_level, board, profiles!inner(full_name, created_at)")
+      // Named, because parents also link these two tables.
+      .select("id, user_code, parent_name, parent_phone, class_level, board, profiles!students_id_fkey!inner(full_name, created_at)")
       .order("user_code")
       .limit(1000),
   );

@@ -31,14 +31,14 @@ class AccountTest {
     }
 
     private fun addPastSession(daysAgo: Long, minutes: Int, subject: String) = runBlocking {
-        val studied = minutes * 60_000
+        val studied = minutes * 60_000L
         account.ask {
             it.upload(
                 StudySession(
                     id = UUID.randomUUID().toString(),
                     studentId = it.userId!!,
                     subject = subject,
-                    startedAt = Instant.now().minusSeconds(daysAgo * 86_400).minusMillis(studied.toLong()).toString(),
+                    startedAt = Instant.now().minusSeconds(daysAgo * 86_400).minusMillis(studied).toString(),
                     plannedMs = studied,
                     studiedMs = studied,
                     outcome = "COMPLETED",
