@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { showDate } from "../format";
+import { showDate, today } from "../format";
 import { platform } from "../platform";
 import type { Opportunity } from "../platform/types";
 import { Alert, Loaded, Pills, useAction } from "../ui";
@@ -22,7 +22,7 @@ export function Openings() {
   const loaded = useLoad(loadOpportunities);
   const [kind, setKind] = useState<(typeof kinds)[number][0]>("all");
   const { problem, run } = useAction();
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const day = today();
   return (
     <>
       <h1>Scholarships, internships and jobs</h1>
@@ -32,7 +32,7 @@ export function Openings() {
       <Loaded from={loaded}>
         {({ items, saved }) => {
           const shown = items.filter((o: Opportunity) =>
-            kind === "saved" ? saved.has(o.id) : (kind === "all" || o.kind === kind) && (!o.deadline || o.deadline >= today),
+            kind === "saved" ? saved.has(o.id) : (kind === "all" || o.kind === kind) && (!o.deadline || o.deadline >= day),
           );
           if (shown.length === 0) return <p>{kind === "saved" ? "Nothing saved yet." : "Nothing here right now."}</p>;
           return (

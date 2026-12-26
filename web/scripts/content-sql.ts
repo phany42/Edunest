@@ -32,3 +32,10 @@ migration(
   "20261227090100_course_domains",
   courses.filter((c) => c.domain !== "study").map((c) => `update public.courses set domain = ${text(c.domain)} where id = ${text(c.id)};`),
 );
+
+migration("20261227100100_terms", [
+  "insert into public.terms (lesson_id, term, meaning) values",
+  courses
+    .flatMap((c) => c.lessons.flatMap((l) => l.terms.map((t) => `    (${text(l.id)}, ${text(t.term)}, ${text(t.meaning)})`)))
+    .join(",\n") + ";",
+]);

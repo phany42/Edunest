@@ -10,6 +10,8 @@ export type LessonContent = {
   /** The 11-character id of a YouTube video, played inside the lesson. */
   video?: string;
   notes: string;
+  /** Single words from the notes, each with a clue, for word puzzles. */
+  terms: { term: string; meaning: string }[];
   questions: Question[];
 };
 

@@ -49,7 +49,7 @@ test('visitors who are not signed in can read nothing', async () => {
   for (const table of ['profiles', 'students', 'resources', 'opportunities', 'study_sessions', 'parent_links', 'admin_audit_logs']) {
     await refused(null, `select * from ${table}`)
   }
-  await refused(null, 'select * from leaderboard()')
+  await refused(null, 'select * from ranks(null)')
 })
 
 test('account functions are only for the server', async () => {
@@ -121,15 +121,9 @@ test('other phone numbers, and numbers not confirmed by OTP, see no children', a
   await refused(PARENT, 'select my_progress()')
 })
 
-test('the leaderboard needs parent approval and never shows real names', async () => {
+test('a nickname needs parent approval', async () => {
   await refused(RAVI, "select set_leaderboard_name('Tiger')")
   await as(ASHA, "select set_leaderboard_name('Peacock')")
-  const rows = await as(RAVI, 'select * from leaderboard()')
-  assert.deepEqual(rows.map((r) => [Number(r.place), r.name, r.is_me]), [[1, 'Peacock', false]])
-  assert.equal((await as(ASHA, 'select * from leaderboard()'))[0].is_me, true)
-  assert.equal((await as(STRANGER, 'select * from leaderboard()')).length, 0)
-  await as(ASHA, "select set_leaderboard_name('')")
-  assert.equal((await as(RAVI, 'select * from leaderboard()')).length, 0)
 })
 
 test('only admins manage content, drafts stay hidden and changes are logged', async () => {
@@ -207,6 +201,141 @@ test('only admins save lessons, and the quiz is replaced with the lesson', async
   await as(ADMIN, 'select admin_save_lesson($1, $2)', [{ ...lesson, title: 'Even more' }, JSON.stringify([question])])
   assert.equal((await as(RAVI, "select * from lesson_questions('ap-new')")).length, 1)
   assert.equal((await as(RAVI, "select title from lessons where id = 'ap-new'"))[0].title, 'Even more')
+})
+
+const CLASS9 = id(7), QUIET = id(8)
+const finish = (who, lesson) => as(who, `insert into completed_lessons (student_id, lesson_id) values ('${who}', $1)`, [lesson])
+const start = async (who, kind, subject = null) => (await as(who, 'select start_round($1, $2) as r', [kind, subject]))[0].r
+const mark = async (who, round, answers) => (await as(who, 'select finish_round($1, $2) as r', [round, answers]))[0].r
+/** The right answer to every item in a round. */
+const key = async (round) =>
+  Object.fromEntries((await db.query(
+    `select id::text, answer::text as answer from questions where id = any($1::uuid[])
+     union all select id::text, term from terms where id = any($1::uuid[])`, [round.items.map((i) => i.id)])).rows.map((r) => [r.id, r.answer]))
+const wrong = (answers) => Object.fromEntries(Object.keys(answers).map((k) => [k, '9']))
+
+test('a round holds only questions from finished lessons', async () => {
+  await db.exec(`
+    insert into auth.users values ('${CLASS9}', 'c9@example.com'), ('${QUIET}', 'quiet@example.com');
+    select create_student('${CLASS9}', 'Class Nine', 'Parent', '919812345670', 'Class 9', '');
+    select create_student('${QUIET}', 'Quiet One', 'Parent', '919812345671', 'Class 10', '');
+    delete from completed_lessons; delete from play_answers;`)
+  assert.equal(await start(QUIET, 'quiz'), null)
+  for (const lesson of ['quadratics-what', 'quadratics-factorise', 'newton-first', 'ap-sum', 'ap-nth-term']) await finish(QUIET, lesson)
+  const quiz = await start(QUIET, 'quiz')
+  assert.equal(quiz.items.length, 10)
+  assert.deepEqual(Object.keys(quiz.items[0]).sort(), ['id', 'options', 'prompt'])
+  const lessons = (await db.query('select distinct lesson_id from questions where id = any($1::uuid[])', [quiz.items.map((i) => i.id)])).rows
+  assert.ok(lessons.every((l) => /quadratics-(what|factorise)|newton-first|ap-/.test(l.lesson_id)))
+  assert.equal((await start(QUIET, 'quiz', 'Physics')).items.length, 3)
+  assert.equal(await start(QUIET, 'quiz', 'Biology'), null)
+
+  const words = await start(QUIET, 'words', 'Physics')
+  assert.deepEqual(Object.keys(words.items[0]).sort(), ['id', 'letters', 'prompt'])
+  const answers = await key(words)
+  for (const item of words.items) {
+    assert.notEqual(item.letters.toLowerCase(), answers[item.id])
+    assert.equal([...item.letters.toLowerCase()].sort().join(''), [...answers[item.id]].sort().join(''))
+  }
+  assert.equal((await as(QUIET, 'select * from terms')).length, 0)
+  await refused(PARENT, "select start_round('quiz', null)")
+  await refused(QUIET, "select start_round('other', null)")
+})
+
+test('a round is marked once, and only by its owner', async () => {
+  const round = await start(QUIET, 'words', 'Physics')
+  const answers = await key(round)
+  await refused(RAVI, 'select finish_round($1, $2)', [round.id, answers])
+  const spelled = Object.fromEntries(Object.entries(answers).map(([k, v]) => [k, ` ${v.toUpperCase()} `]))
+  const result = await mark(QUIET, round.id, spelled)
+  assert.equal(result.right, round.items.length)
+  assert.equal(result.points, 5 * round.items.length)
+  assert.equal(result.results[0].correct, true)
+  await refused(QUIET, 'select finish_round($1, $2)', [round.id, answers])
+  await refused(QUIET, `insert into play_answers (student_id, item_id, item, subject, correct) values ('${QUIET}', gen_random_uuid(), 'question', 'Maths', true)`)
+  assert.equal((await as(RAVI, 'select * from play_rounds')).length, 0)
+  assert.equal((await as(RAVI, 'select * from play_answers')).length, 0)
+})
+
+test('lesson quizzes count too', async () => {
+  await as(QUIET, "select submit_quiz('electricity-ohm', '{}')")
+  const rows = (await db.query("select * from play_answers where item = 'question'")).rows
+  assert.equal(rows.length, 3)
+  assert.deepEqual([rows[0].subject, rows[0].class_level, rows[0].correct], ['Physics', 'Class 10', false])
+})
+
+test('mistakes are questions whose latest answer was wrong', async () => {
+  const round = await start(QUIET, 'mistakes')
+  assert.equal(round.items.length, 3)
+  const result = await mark(QUIET, round.id, await key(round))
+  assert.equal(result.right, 3)
+  assert.equal(result.points, 0, 'the first answer that day was wrong')
+  assert.equal(await start(QUIET, 'mistakes'), null)
+})
+
+const points = async (who, subject = null) => (await as(who, 'select * from ranks($1)', [subject])).find((r) => r.is_me)?.points ?? 0
+const answered = (who, item, correct, when, { kind = 'question', subject = 'Maths', level = 'Class 10' } = {}) =>
+  db.query(`insert into play_answers (student_id, item_id, item, subject, class_level, correct, at) values ($1, $2, $3, $4, $5, $6, ${when})`,
+    [who, id(item), kind, subject, level, correct])
+
+test('points count a first right answer once a week', async () => {
+  await db.exec('delete from play_answers')
+  const morning = "date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'"
+  await answered(QUIET, 1, false, morning)
+  await answered(QUIET, 1, true, `${morning} + interval '1 second'`)
+  assert.equal(Number(await points(QUIET)), 0)
+  await answered(QUIET, 2, true, `${morning} - interval '1 day'`)
+  assert.equal(Number(await points(QUIET)), 10)
+  await answered(QUIET, 2, true, morning)
+  assert.equal(Number(await points(QUIET)), 10)
+  await answered(QUIET, 3, true, morning, { kind: 'term', subject: 'Physics' })
+  assert.equal(Number(await points(QUIET)), 15)
+  assert.equal(Number(await points(QUIET, 'Physics')), 5)
+  await answered(QUIET, 4, true, `${morning} - interval '8 days'`)
+  assert.equal(Number(await points(QUIET)), 15)
+})
+
+test('ranks compare the same class', async () => {
+  await db.exec(`delete from play_answers; update students set class_level = 'Class 10' where id in ('${ASHA}', '${RAVI}')`)
+  await answered(QUIET, 1, true, 'now()')
+  await answered(RAVI, 1, true, 'now()')
+  await answered(RAVI, 2, true, 'now()', { subject: 'Physics' })
+  await answered(ASHA, 1, true, 'now()')
+  await answered(CLASS9, 1, true, 'now()', { level: 'Class 9' })
+  const [mine] = await as(QUIET, 'select * from my_rank()')
+  assert.deepEqual([Number(mine.place), Number(mine.of_students), Number(mine.points)], [2, 3, 10], 'equal points share a place')
+  assert.deepEqual((await as(ASHA, 'select * from my_rank()')).map((r) => Number(r.place)), [2])
+  assert.equal(Number((await as(CLASS9, 'select * from my_rank()'))[0].of_students), 1)
+  // Points stay in the class where they were earned.
+  await as(RAVI, "update students set class_level = 'Class 9'")
+  assert.equal((await as(RAVI, 'select * from my_rank()')).length, 0)
+  assert.equal(Number((await as(QUIET, 'select * from my_rank()'))[0].place), 2)
+  await as(RAVI, "update students set class_level = 'Class 10'")
+})
+
+test('ranks hide real names and students without approval', async () => {
+  const rows = await as(QUIET, 'select * from ranks(null)')
+  assert.deepEqual(rows.map((r) => [Number(r.place), r.name, r.is_me]), [[2, '', true]], 'nobody else has joined')
+  await db.exec(`insert into parent_links (parent_id, student_id) values ('${PARENT}', '${RAVI}')`)
+  await as(RAVI, "select set_leaderboard_name('Tiger')")
+  assert.deepEqual((await as(QUIET, 'select * from ranks(null)')).map((r) => r.name), ['Tiger', ''])
+  await db.exec(`delete from parent_links where student_id = '${RAVI}'`)
+  assert.deepEqual((await as(QUIET, 'select * from ranks(null)')).map((r) => r.name), [''])
+  await refused(PARENT, 'select * from ranks(null)')
+  await refused(null, 'select * from my_rank()')
+})
+
+test('the report shows a streak and subjects to strengthen', async () => {
+  await db.exec(`delete from study_sessions where student_id = '${QUIET}'`)
+  const report = async () => (await as(QUIET, 'select my_progress() as r'))[0].r
+  assert.equal((await report()).streak, 0)
+  for (const [days, minutes] of [[1, 12], [2, 15], [3, 5], [4, 30]]) await addSession(QUIET, QUIET, days * 24, minutes)
+  assert.equal((await report()).streak, 2, 'five minutes is not a study day')
+  await db.exec('delete from play_answers')
+  for (let i = 1; i <= 5; i++) await answered(QUIET, i, i <= 2, 'now()', { subject: 'Physics' })
+  for (let i = 1; i <= 4; i++) await answered(QUIET, i, false, 'now()', { subject: 'Biology' })
+  for (let i = 1; i <= 5; i++) await answered(QUIET, i, i > 1, 'now()')
+  assert.deepEqual((await report()).strengthen, [{ subject: 'Physics', percent: 40 }])
 })
 
 test('deleting an account removes everything about it', async () => {

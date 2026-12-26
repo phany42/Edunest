@@ -51,7 +51,7 @@ for (const width of [360, 1280]) {
     await check("register");
     await asSampleStudent(page);
     await check("home");
-    for (const name of ["study", "study/class-10/maths", "skills", "play", "career", "progress", "profile"]) {
+    for (const name of ["study", "study/class-10/maths", "skills", "play", "play/ranks", "career", "progress", "profile"]) {
       await page.goto(`/#/${name}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await check(name.replaceAll("/", "-"));

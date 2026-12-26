@@ -6,71 +6,21 @@ import { phone } from "../phone";
 import { platform } from "../platform";
 import type { Course, Done, Lesson, Me } from "../platform/types";
 import { go } from "../route";
-import { StudyBar, useStudy } from "../study/StudyMode";
+import { StudyBar } from "../study/StudyMode";
 import { Alert, Loaded, useAction } from "../ui";
 import { useLoad } from "../useLoad";
 import { Quiz } from "./Quiz";
-import { remember, sendSessions } from "./session";
+import { useStudyTime } from "./useStudyTime";
 import { Video } from "./Video";
-
-/** Counts study time while the lesson is on screen and study time is on, and how often the student leaves it. */
-function useStudyTime(me: Me, subject: string, on: boolean) {
-  const [here, setHere] = useState(true);
-  const [timesLeft, setTimesLeft] = useState(0);
-  const total = useRef({ studiedMs: 0, timesLeft: 0 });
-  const setCounting = useRef((_: boolean) => {});
-
-  useEffect(() => {
-    const id = crypto.randomUUID();
-    const startedAt = new Date().toISOString();
-    const sum = { studiedMs: 0, timesLeft: 0 };
-    total.current = sum;
-    let since: number | null = null;
-    let counting = false;
-
-    const count = () => {
-      const now = performance.now();
-      if (since !== null) sum.studiedMs += now - since;
-      since = counting && !document.hidden ? now : null;
-    };
-    setCounting.current = (value) => {
-      counting = value;
-      count();
-    };
-    const save = () => {
-      count();
-      remember({ id, studentId: me.id, subject, startedAt, ...sum });
-    };
-    const onVisibility = () => {
-      if (document.hidden && counting) sum.timesLeft++;
-      save();
-      setTimesLeft(sum.timesLeft);
-      setHere(!document.hidden);
-    };
-    const saver = setInterval(save, 10_000);
-    document.addEventListener("visibilitychange", onVisibility);
-    addEventListener("pagehide", save);
-
-    return () => {
-      clearInterval(saver);
-      document.removeEventListener("visibilitychange", onVisibility);
-      removeEventListener("pagehide", save);
-      save();
-      void sendSessions(me.id);
-    };
-  }, [me.id, subject]);
-  useEffect(() => setCounting.current(on), [on]);
-
-  return { here, timesLeft, total };
-}
 
 type RoomProps = { me: Me; course: Course; lessonId: string; done: Done; onDone: () => void };
 
 /** The lesson and nothing else. */
 export function Room({ me, course, lessonId, done, onDone }: RoomProps) {
-  const { on, addVisit } = useStudy();
-  const time = useStudyTime(me, course.subject, on);
   const [finished, setFinished] = useState<Set<string>>(new Set());
+  const lessons = useRef(0);
+  lessons.current = finished.size;
+  const time = useStudyTime(me, course.subject, lessons);
   const [noticeClosed, setNoticeClosed] = useState(0);
   const room = useRef<HTMLDivElement>(null);
   const index = course.lessons.findIndex((l) => l.id === lessonId);
@@ -78,11 +28,6 @@ export function Room({ me, course, lessonId, done, onDone }: RoomProps) {
   const next = course.lessons[index + 1];
   const isDone = done.lessons.has(lessonId) || finished.has(lessonId);
   const doneCount = course.lessons.filter((l) => done.lessons.has(l.id) || finished.has(l.id)).length;
-
-  // Runs after the time has been added up, because its effect comes later in this component.
-  const lessons = useRef(0);
-  lessons.current = finished.size;
-  useEffect(() => () => addVisit({ ...time.total.current, lessons: lessons.current }), [time.total, addVisit]);
 
   useEffect(() => {
     scrollTo(0, 0);
@@ -125,7 +70,7 @@ export function Room({ me, course, lessonId, done, onDone }: RoomProps) {
         key={lessonId}
         lessonId={lessonId}
         title={info.title}
-        here={time.here && on}
+        here={time.here}
         isDone={isDone}
         nextTitle={next?.title}
         onComplete={complete}

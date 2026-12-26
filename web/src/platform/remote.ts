@@ -2,14 +2,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   type Child,
   type Domain,
-  type LeaderboardRow,
   type LibraryLink,
   type Opportunity,
   type Platform,
   Problem,
   type Question,
   type QuizResult,
+  type RankRow,
   type Report,
+  type Round,
+  type RoundResult,
 } from "./types";
 
 const OFFLINE = "No internet connection. Check it, then try again.";
@@ -43,6 +45,8 @@ type ReportRow = {
   subjects: { subject: string; studied_ms: number }[];
   courses: Report["courses"];
   quizzes: Report["quizzes"];
+  streak: number;
+  strengthen: Report["strengthen"];
 };
 
 const toReport = (r: ReportRow): Report => ({
@@ -56,6 +60,8 @@ const toReport = (r: ReportRow): Report => ({
   subjects: r.subjects.map((s) => ({ subject: s.subject, studiedMs: s.studied_ms })),
   courses: r.courses,
   quizzes: r.quizzes,
+  streak: r.streak,
+  strengthen: r.strengthen,
 });
 
 export function remotePlatform(client: SupabaseClient, url: string, key: string): Platform {
@@ -226,9 +232,15 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
     async report() {
       return toReport(await ask<ReportRow>(client.rpc("my_progress")));
     },
-    async leaderboard() {
-      const found = await ask<{ place: number; name: string; studied_ms: number; is_me: boolean }[]>(client.rpc("leaderboard"));
-      return found.map((r): LeaderboardRow => ({ place: r.place, name: r.name, studiedMs: r.studied_ms, isMe: r.is_me }));
+    startRound: (kind, subject) => ask<Round | null>(client.rpc("start_round", { kind, for_subject: subject })),
+    finishRound: (id, answers) => ask<RoundResult>(client.rpc("finish_round", { round: id, answers })),
+    async ranks(subject) {
+      const found = await ask<{ place: number; name: string; points: number; is_me: boolean }[]>(client.rpc("ranks", { for_subject: subject }));
+      return found.map(({ is_me, ...row }): RankRow => ({ ...row, isMe: is_me }));
+    },
+    async myRank() {
+      const [mine] = await ask<{ place: number; of_students: number; points: number }[]>(client.rpc("my_rank"));
+      return mine ? { place: mine.place, of: mine.of_students, points: mine.points } : null;
     },
     async setLeaderboardName(name) {
       await ask(client.rpc("set_leaderboard_name", { new_name: name }));

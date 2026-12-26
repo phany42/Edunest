@@ -71,13 +71,13 @@ function Pages({ me, onSignedOut, onChanged }: Props) {
   function content() {
     if (studying && !whileStudying.includes(page)) return <OpensLater />;
     if (page === "career") return <Openings />;
-    if (page === "progress") return <Progress me={me} onChanged={onChanged} />;
+    if (page === "progress") return <Progress />;
     if (page === "profile") return <Profile me={me} onChanged={onChanged} onSignedOut={onSignedOut} />;
-    if (page === "play") return <Play />;
     return (
       <Loaded from={learning}>
         {({ courses, done }) => {
           if (page === "study") return <Study me={me} courses={courses} done={done} parts={[id, lessonId]} />;
+          if (page === "play") return <Play me={me} courses={courses} done={done} parts={[id, lessonId]} onChanged={onChanged} />;
           if (page === "skills") return <Skills courses={courses} done={done} />;
           if (page === "course") {
             const course = courses.find((c) => c.id === id);

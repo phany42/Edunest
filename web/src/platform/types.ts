@@ -65,10 +65,27 @@ export type Report = {
   subjects: { subject: string; studiedMs: number }[];
   courses: { title: string; done: number; total: number }[];
   quizzes: { lesson: string; subject: string; score: number; total: number }[];
+  /** Days in a row with at least 10 minutes. */
+  streak: number;
+  /** Subjects with many wrong answers this month, weakest first. */
+  strengthen: { subject: string; percent: number }[];
 };
 
 export type Child = { id: string; name: string; approved: boolean; report: Report | null };
-export type LeaderboardRow = { place: number; name: string; studiedMs: number; isMe: boolean };
+
+export type PlayKind = "quiz" | "words" | "mistakes";
+/** A question has options. A word puzzle has the letters of the word in another order. */
+export type PlayItem = { id: string; prompt: string; options?: string[]; letters?: string };
+export type Round = { id: string; kind: PlayKind; items: PlayItem[] };
+export type RoundResult = {
+  points: number;
+  right: number;
+  total: number;
+  results: { id: string; correct: boolean; answer: string; why: string }[];
+};
+/** The name is a nickname, and empty for a student who has not joined and sees only their own place. */
+export type RankRow = { place: number; name: string; points: number; isMe: boolean };
+export type MyRank = { place: number; of: number; points: number };
 
 export type LibraryLink = {
   id: string;
@@ -121,8 +138,15 @@ export interface Platform {
   addStudyTime(time: StudyTime): Promise<void>;
 
   report(): Promise<Report>;
-  leaderboard(): Promise<LeaderboardRow[]>;
-  /** An empty name leaves the leaderboard. */
+  /** Null when nothing can be asked: no finished lesson yet, or no mistake left. */
+  startRound(kind: PlayKind, subject: string | null): Promise<Round | null>;
+  /** The answers are the number of the option, or the spelled word. */
+  finishRound(id: string, answers: Record<string, string | number>): Promise<RoundResult>;
+  /** Points of the last 7 days among students of the same class. */
+  ranks(subject: string | null): Promise<RankRow[]>;
+  /** Null without points or without a class. */
+  myRank(): Promise<MyRank | null>;
+  /** An empty name leaves the ranks. */
   setLeaderboardName(name: string): Promise<void>;
 
   children(): Promise<Child[]>;

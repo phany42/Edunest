@@ -1,5 +1,6 @@
 import { courses as content } from "../content/courses";
 import { library, opportunities } from "../content/links";
+import { type Answer, finishRound, indianDay, myRank, ranks, remember, startRound, streak, strengthen } from "./practice/play";
 import { type Platform, Problem, type Report, type Session, type StudyTime } from "./types";
 
 /** The code that every parent uses in the practice version, because it cannot send an SMS. */
@@ -23,6 +24,8 @@ type Student = {
   saved: string[];
   sessions: Session[];
   studyTimes: StudyTime[];
+  answers: Answer[];
+  round: { id: string; items: string[] } | null;
 };
 type Store = { students: Student[]; signedIn: { role: "student" | "parent"; id: string } | null };
 
@@ -34,7 +37,11 @@ function read(): Store {
   if (!saved) return { students: [], signedIn: null };
   const store: Store = JSON.parse(saved);
   // Whoever used an earlier version of EduNest has none yet.
-  for (const student of store.students) student.studyTimes ??= [];
+  for (const student of store.students) {
+    student.studyTimes ??= [];
+    student.answers ??= [];
+    student.round ??= null;
+  }
   return store;
 }
 const write = (store: Store) => localStorage.setItem(KEY, JSON.stringify(store));
@@ -44,7 +51,6 @@ async function hash(password: string, salt: string) {
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-const indianDay = (time: number) => new Date(time).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const DAY = 86_400_000;
 
 function bestAttempts(student: Student) {
@@ -82,6 +88,8 @@ function reportFor(student: Student): Report {
       const lesson = lessons.find((l) => l.id === a.lesson)!;
       return { lesson: lesson.title, subject: lesson.course.subject, score: a.score, total: a.total };
     }),
+    streak: streak(student.sessions),
+    strengthen: strengthen(student),
   };
 }
 
@@ -96,7 +104,7 @@ function sampleStudent(): Student {
     [1, 45, "Biology", 1],
     [1, 22, "English", 0],
   ];
-  return {
+  const sample: Student = {
     id: "sample",
     name: "Asha Rao",
     email: "asha@example.com",
@@ -119,7 +127,7 @@ function sampleStudent(): Student {
     attempts: [
       { lesson: "quadratics-what", score: 3, total: 3, at: at(6, 1) },
       { lesson: "quadratics-factorise", score: 2, total: 3, at: at(5, 1) },
-      { lesson: "newton-first", score: 3, total: 3, at: at(4, 1) },
+      { lesson: "newton-first", score: 2, total: 3, at: at(4, 1) },
       { lesson: "newton-second", score: 1, total: 3, at: at(3, 1) },
       { lesson: "life-photosynthesis", score: 3, total: 3, at: at(1, 1) },
     ],
@@ -134,7 +142,13 @@ function sampleStudent(): Student {
       timesLeft,
     })),
     studyTimes: [],
+    answers: [],
+    round: null,
   };
+  for (const { lesson, score, total, at } of sample.attempts) {
+    for (let i = 0; i < total; i++) remember(sample, `${lesson}:${i}`, i < score, at);
+  }
+  return sample;
 }
 
 export type PracticePlatform = Platform & { enterSample(role: "student" | "parent"): Promise<void> };
@@ -145,10 +159,11 @@ export function practicePlatform(): PracticePlatform {
     if (!found) throw new Problem("Your sign-in has ended. Sign in again.");
     return found;
   }
-  function change(edit: (student: Student) => void) {
+  function change<T>(edit: (student: Student) => T): T {
     const store = read();
-    edit(student(store));
+    const result = edit(student(store));
     write(store);
+    return result;
   }
 
   return {
@@ -196,6 +211,8 @@ export function practicePlatform(): PracticePlatform {
         saved: [],
         sessions: [],
         studyTimes: [],
+        answers: [],
+        round: null,
       };
       store.students.push(made);
       store.signedIn = { role: "student", id: made.id };
@@ -264,7 +281,10 @@ export function practicePlatform(): PracticePlatform {
         .find((l) => l.id === lessonId)!
         .questions.map((q, i) => ({ id: String(i), answer: q.answer, why: q.why, correct: answers[i] === q.answer }));
       const score = results.filter((r) => r.correct).length;
-      change((s) => s.attempts.push({ lesson: lessonId, score, total: results.length, at: new Date().toISOString() }));
+      change((s) => {
+        s.attempts.push({ lesson: lessonId, score, total: results.length, at: new Date().toISOString() });
+        for (const r of results) remember(s, `${lessonId}:${r.id}`, r.correct);
+      });
       return { score, total: results.length, results };
     },
     async saveNote(lessonId, body) {
@@ -286,15 +306,15 @@ export function practicePlatform(): PracticePlatform {
     async report() {
       return reportFor(student(read()));
     },
-    async leaderboard() {
+    startRound: async (kind, subject) => change((s) => startRound(s, kind, subject)),
+    finishRound: async (id, answers) => change((s) => finishRound(s, id, answers)),
+    async ranks(subject) {
       const store = read();
-      const me = student(store);
-      return store.students
-        .filter((s) => s.leaderboardName !== null)
-        .map((s) => ({ name: s.leaderboardName!, studiedMs: reportFor(s).studiedMs, isMe: s.id === me.id }))
-        .filter((r) => r.studiedMs > 0)
-        .sort((a, b) => b.studiedMs - a.studiedMs)
-        .map((r, i) => ({ ...r, place: i + 1 }));
+      return ranks(store.students, student(store), subject);
+    },
+    async myRank() {
+      const store = read();
+      return myRank(store.students, student(store));
     },
     async setLeaderboardName(name) {
       if (name.trim() && !student(read()).approved) throw new Problem("A parent has to approve your account first");

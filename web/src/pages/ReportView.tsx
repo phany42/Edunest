@@ -26,6 +26,10 @@ export function ReportView({ report }: { report: Report }) {
           <dt>Left a lesson</dt>
           <dd>{report.timesLeft === 0 ? "Never" : count(report.timesLeft, "time")}</dd>
         </div>
+        <div>
+          <dt>Days in a row</dt>
+          <dd>{report.streak}</dd>
+        </div>
       </dl>
 
       <section>
@@ -56,6 +60,22 @@ export function ReportView({ report }: { report: Report }) {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {report.strengthen.length > 0 && (
+        <section>
+          <h2>Subjects to strengthen</h2>
+          <ul className="rows">
+            {report.strengthen.map((s) => (
+              <li key={s.subject}>
+                <span>{s.subject}</span>
+                <Bar part={s.percent / 100} label={`${s.percent}% right`} />
+                <b>{s.percent}% right</b>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">Answers of the last 30 days. Fix my mistakes, in Quiz, asks the wrong ones again.</p>
         </section>
       )}
 

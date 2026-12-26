@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { AreaPicture, Cover, Nest } from "../art";
-import { count, duration, firstName, weekday } from "../format";
+import { count, duration, firstName, ordinal, today, weekday } from "../format";
 import { platform } from "../platform";
 import type { Me, Report } from "../platform/types";
 import { Alert, Loaded, useAction } from "../ui";
@@ -23,7 +24,7 @@ export function Home({ me, courses, done, onChanged }: { me: Me; onChanged: () =
       <h1>
         {greeting()}, {firstName(me.name)}
       </h1>
-      {!me.level && <ChooseClass onChanged={onChanged} />}
+      {me.level ? <Rank level={me.level} /> : <ChooseClass onChanged={onChanged} />}
       {next ? (
         <section className="next">
           <Cover subject={next.course.subject} course={next.course.id} />
@@ -47,6 +48,35 @@ export function Home({ me, courses, done, onChanged }: { me: Me; onChanged: () =
       <Loaded from={week}>{(report: Report) => <Week report={report} />}</Loaded>
       {started.length > 0 && <Shelf title="Also in progress" courses={started} done={done} />}
     </>
+  );
+}
+
+const loadRank = async () => ({ rank: await platform.myRank() });
+const CLOSED = "edunest.rank-closed";
+
+/** The student's place this week. Closing it lasts for the day. */
+function Rank({ level }: { level: string }) {
+  const { value } = useLoad(loadRank);
+  const [closed, setClosed] = useState(() => localStorage.getItem(CLOSED) === today());
+  if (closed || !value) return null;
+  const { rank } = value;
+  return (
+    <section className="rank" aria-label="Your rank">
+      <Nest size={52} part={rank ? 1 : 0} />
+      <p>
+        <strong>{rank ? `You are ${ordinal(rank.place)} of ${rank.of} in ${level} this week` : "Play a round to get your rank"}</strong>
+        <a href={rank ? "#/play/ranks" : "#/play"}>{rank ? "See the ranks" : "Go to quizzes"}</a>
+      </p>
+      <button
+        className="quiet"
+        onClick={() => {
+          localStorage.setItem(CLOSED, today());
+          setClosed(true);
+        }}
+      >
+        Close
+      </button>
+    </section>
   );
 }
 
