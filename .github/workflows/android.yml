@@ -82,6 +82,37 @@ jobs:
           name: screenshots-api${{ matrix.api-level }}
           path: build/shots
 
+  # Puts the practice version online, with the tested app to download. Real accounts come later, with a server.
+  website:
+    needs: [build, emulator]
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci && VITE_ANDROID_APP=EduNest.apk npm run build
+        working-directory: web
+      - uses: actions/download-artifact@v5
+        with:
+          name: EduNest-test-build
+          path: apk
+      - run: cp apk/app-debug.apk web/dist/EduNest.apk
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web/dist
+      - uses: actions/deploy-pages@v4
+        id: deploy
+
   # Refreshes the pictures in docs/screenshots when a commit message asks for it.
   screenshots:
     needs: emulator

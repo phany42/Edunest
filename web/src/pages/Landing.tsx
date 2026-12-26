@@ -1,8 +1,12 @@
 import { Cover, Nest } from "../art";
 import { courses } from "../content/overview";
+import { phone } from "../phone";
 import { practice } from "../platform";
 import { go } from "../route";
 import { useAction } from "../ui";
+
+/** Where to download the app from. Set only for the public website. */
+const androidApp = import.meta.env.VITE_ANDROID_APP as string | undefined;
 
 export function Landing({ onEntered }: { onEntered: () => Promise<void> }) {
   const { busy, run } = useAction();
@@ -69,6 +73,13 @@ export function Landing({ onEntered }: { onEntered: () => Promise<void> }) {
             <p>The menus go away. Only the video, the notes and the questions stay.</p>
             <p>The clock counts real study time. It stops when you leave, and so does the video.</p>
             <p>In the Android app, Instagram and other social apps stay locked and notifications stay silent until you finish.</p>
+            {androidApp && !phone && (
+              <div className="actions">
+                <a className="button outline" href={androidApp} download>
+                  Download the Android app
+                </a>
+              </div>
+            )}
           </div>
           <div>
             <h2>What parents see</h2>
