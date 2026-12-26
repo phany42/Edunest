@@ -27,6 +27,8 @@ jobs:
   whole-platform:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -48,9 +50,74 @@ jobs:
           export SUPABASE_URL="$API_URL" SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}"
           ./gradlew :backend:test
           grep -h '<testsuite ' backend/build/test-results/test/*.xml
+      - name: Admin website
+        working-directory: admin
+        run: |
+          set -a; . /tmp/supabase.env; set +a
+          npm ci
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Refresh the pictures
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[screenshots]')
+        run: |
+          mkdir -p docs/screenshots/admin
+          cp admin/shots/*.png docs/screenshots/admin/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          git commit -m "Update admin screenshots" && git pull --rebase && git push
       - name: Server logs
         if: failure()
         run: |
           docker logs supabase_edge_runtime_edunest 2>&1 | tail -60
           docker logs supabase_auth_edunest 2>&1 | tail -40
           cat backend/build/test-results/test/*PlatformTest.xml | head -120
+
+  # The app itself, on an emulator, talking to a Supabase that exists only for this job.
+  app-with-accounts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Start Supabase
+        run: |
+          npx --yes supabase@3.8.0 start --exclude studio,imgproxy,storage-api,realtime,logflare,vector,mailpit,postgres-meta
+          npx --yes supabase@3.8.0 status -o env > /tmp/supabase.env
+      - name: Build the app for it
+        run: |
+          set -a; . /tmp/supabase.env; set +a
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+            -Pedunest.supabaseUrl=http://127.0.0.1:54321 -Pedunest.supabaseKey="${PUBLISHABLE_KEY:-$ANON_KEY}"
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: ./scripts/emulator-accounts.sh
+      - name: Refresh the pictures
+        if: always() && github.event_name == 'push' && contains(github.event.head_commit.message, '[screenshots]')
+        run: |
+          mkdir -p docs/screenshots/accounts
+          cp build/shots/*.png docs/screenshots/accounts/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots
+          git commit -m "Update account screenshots" && git pull --rebase && git push
