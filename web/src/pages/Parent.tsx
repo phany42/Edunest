@@ -52,7 +52,7 @@ export function ParentPortal({ me, onSignedOut }: { me: Me; onSignedOut: () => P
             );
           }}
         </Loaded>
-        <Account me={me} onSignedOut={onSignedOut} />
+        <Account onSignedOut={onSignedOut} />
       </main>
     </div>
   );

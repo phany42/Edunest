@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   type Child,
+  type Domain,
   type LeaderboardRow,
   type LibraryLink,
   type Opportunity,
@@ -140,6 +141,7 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
     async courses() {
       type Row = {
         id: string;
+        domain: Domain;
         title: string;
         subject: string;
         level: string;
@@ -149,7 +151,7 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
       const found = await ask<Row[]>(
         client
           .from("courses")
-          .select("id, title, subject, level, about, lessons(id, chapter, title, minutes, video)")
+          .select("id, domain, title, subject, level, about, lessons(id, chapter, title, minutes, video)")
           .eq("published", true)
           .eq("lessons.published", true)
           .order("position")
@@ -244,15 +246,18 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
       await ask(client.rpc("approve_child", { child: id }));
     },
 
-    library: () =>
-      ask<LibraryLink[]>(
+    async library() {
+      type Row = Omit<LibraryLink, "subject"> & { subject: { name: string } | null };
+      const found = await ask<Row[]>(
         client
           .from("resources")
-          .select("id, title, description, url, source:source_name, checkedOn:checked_on")
+          .select("id, kind, level:class_level, subject:subjects(name), title, description, url, source:source_name, checkedOn:checked_on")
           .eq("published", true)
           .not("url", "is", null)
           .order("title"),
-      ),
+      );
+      return found.map((link) => ({ ...link, level: link.level || null, subject: link.subject?.name ?? null }));
+    },
     opportunities: () =>
       ask<Opportunity[]>(
         client

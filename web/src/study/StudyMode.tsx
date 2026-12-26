@@ -299,8 +299,8 @@ function Summary({ visits, onClose }: { visits: Visit; onClose: () => void }) {
         </p>
         <div className="actions">
           <button onClick={() => leave("home")}>Go to my home page</button>
-          <button className="outline" onClick={() => leave("courses")}>
-            See my courses
+          <button className="outline" onClick={() => leave("study")}>
+            See more lessons
           </button>
         </div>
       </main>
@@ -314,7 +314,7 @@ export function OpensLater() {
     <div className="missing">
       <h1>This opens when your study time is over</h1>
       <p>
-        <a href="#/courses">Back to my courses</a>
+        <a href="#/study">Back to my lessons</a>
       </p>
     </div>
   );

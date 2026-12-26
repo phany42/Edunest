@@ -2,13 +2,23 @@ import type { LibraryLink, Opportunity } from "../platform/types";
 
 // The same official links that the database starts with, for the practice version.
 export const library: LibraryLink[] = [
-  ["NCERT textbooks", "Official textbooks for Classes 1 to 12.", "https://ncert.nic.in/textbook.php", "NCERT"],
-  ["DIKSHA", "School lessons matched to the curriculum, in many Indian languages.", "https://diksha.gov.in/", "Ministry of Education"],
-  ["SWAYAM", "Free online courses from Class 9 to postgraduate level.", "https://swayam.gov.in/", "Ministry of Education"],
-  ["NPTEL", "Engineering and science courses from the IITs and IISc.", "https://nptel.ac.in/", "NPTEL"],
-  ["National Digital Library of India", "Free learning resources from Indian institutions.", "https://ndl.iitkgp.ac.in/", "IIT Kharagpur"],
-  ["Khan Academy", "Free lessons and practice in maths and science.", "https://www.khanacademy.org/", "Khan Academy"],
-].map(([title, description, url, source]) => ({ id: title, title, description, url, source, checkedOn: "2026-12-26" }));
+  ["pdf", "NCERT textbooks", "Official textbooks for Classes 1 to 12.", "https://ncert.nic.in/textbook.php", "NCERT"],
+  ["website", "DIKSHA", "School lessons matched to the curriculum, in many Indian languages.", "https://diksha.gov.in/", "Ministry of Education"],
+  ["website", "SWAYAM", "Free online courses from Class 9 to postgraduate level.", "https://swayam.gov.in/", "Ministry of Education"],
+  ["video", "NPTEL", "Engineering and science courses from the IITs and IISc.", "https://nptel.ac.in/", "NPTEL"],
+  ["website", "National Digital Library of India", "Free learning resources from Indian institutions.", "https://ndl.iitkgp.ac.in/", "IIT Kharagpur"],
+  ["video", "Khan Academy", "Free lessons and practice in maths and science.", "https://www.khanacademy.org/", "Khan Academy"],
+].map(([kind, title, description, url, source]) => ({
+  id: title,
+  kind: kind as LibraryLink["kind"],
+  level: null,
+  subject: null,
+  title,
+  description,
+  url,
+  source,
+  checkedOn: "2026-12-26",
+}));
 
 export const opportunities: Opportunity[] = [
   {

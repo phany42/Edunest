@@ -20,7 +20,8 @@ export type Registration = {
 };
 
 export type LessonInfo = { id: string; chapter: string; title: string; minutes: number; hasVideo: boolean };
-export type Course = { id: string; title: string; subject: string; level: string; about: string; lessons: LessonInfo[] };
+export type Domain = "study" | "coding" | "languages";
+export type Course = { id: string; domain: Domain; title: string; subject: string; level: string; about: string; lessons: LessonInfo[] };
 export type Question = { id: string; prompt: string; options: string[] };
 export type Lesson = { id: string; video: string | null; notes: string; questions: Question[]; myNote: string };
 export type QuizResult = {
@@ -69,7 +70,19 @@ export type Report = {
 export type Child = { id: string; name: string; approved: boolean; report: Report | null };
 export type LeaderboardRow = { place: number; name: string; studiedMs: number; isMe: boolean };
 
-export type LibraryLink = { id: string; title: string; description: string; url: string; source: string; checkedOn: string };
+export type LibraryLink = {
+  id: string;
+  kind: "video" | "pdf" | "notes" | "model_paper" | "website";
+  /** Null for every class. */
+  level: string | null;
+  /** Null for every subject. */
+  subject: string | null;
+  title: string;
+  description: string;
+  url: string;
+  source: string;
+  checkedOn: string;
+};
 export type Opportunity = {
   id: string;
   kind: "job" | "internship" | "scholarship";

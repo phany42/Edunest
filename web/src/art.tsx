@@ -129,6 +129,44 @@ export function Cover({ subject, course = "" }: { subject: string; course?: stri
   );
 }
 
+/** One picture for each of the four areas on the home page. */
+const areaPictures = {
+  study: (
+    <>
+      <path d="M100 34C78 20 48 16 14 18v96c34-2 64 2 86 16 22-14 52-18 86-16V18c-34-2-64 2-86 16z" fill="#fff" />
+      <path d="M100 34v96M32 46c18 0 34 2 48 8M32 70c18 0 34 2 48 8M168 46c-18 0-34 2-48 8M168 70c-18 0-34 2-48 8" stroke="#0b4f5c" strokeWidth="6" />
+    </>
+  ),
+  career: (
+    <>
+      <path d="M100 8v126" stroke="#0c2a31" strokeWidth="9" />
+      <path d="M100 20h66l20 19-20 19h-66z" fill="#fff" />
+      <path d="M100 68H40L20 87l20 19h60z" fill="#0b4f5c" />
+    </>
+  ),
+  skills: (
+    <>
+      <path d="M22 22h92v62H64l-24 22V84H22z" fill="#fff" />
+      <path d="M52 40 40 53l12 13M84 40l12 13-12 13" stroke="#7b3b63" strokeWidth="6" />
+      <path d="M126 50h54v56h-16v20l-22-20h-50V94" stroke="#fbdcea" strokeWidth="7" />
+    </>
+  ),
+  play: (
+    <>
+      <path d="M36 30h40c-8-22 30-22 22 0h40v38c22-8 22 30 0 22v38H98c8-22-30-22-22 0H36z" fill="#0b4f5c" />
+      <path d="M160 20l6 14 15 1-12 10 4 15-13-8-13 8 4-15-12-10 15-1z" fill="#fff" />
+    </>
+  ),
+};
+
+export function AreaPicture({ area }: { area: keyof typeof areaPictures }) {
+  return (
+    <svg viewBox="0 0 200 142" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {areaPictures[area]}
+    </svg>
+  );
+}
+
 /** EduNest's mark. The outer ring fills as [part] goes from 0 to 1. */
 export function Nest({ part = 1, size = 40 }: { part?: number; size?: number }) {
   return (
@@ -143,9 +181,9 @@ export function Nest({ part = 1, size = 40 }: { part?: number; size?: number }) 
 
 const icons = {
   home: "M4 11 12 4l8 7v9h-5v-6H9v6H4z",
-  courses: "M4 5h7v14H4zM13 5h7v14h-7z",
-  library: "M12 6C10 4.500 7 4 3 4v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14",
-  chances: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
+  study: "M12 6C10 4.500 7 4 3 4v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14",
+  quiz: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 16.500v.01",
+  profile: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20c1-4 4-5.500 8-5.500s7 1.500 8 5.500",
   progress: "M4 20h16M7 20v-6M12 20V6M17 20V10",
 };
 export type IconName = keyof typeof icons;

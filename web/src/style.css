@@ -443,8 +443,89 @@ section > h2 {
   display: grid;
   gap: 16px;
 }
-.filters .field {
-  max-width: 460px;
+.filters.row {
+  grid-template-columns: minmax(0, 260px) minmax(0, 460px);
+}
+.areas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+}
+.areas a {
+  display: grid;
+  gap: 2px;
+  height: 100%;
+  align-content: start;
+  padding: 20px;
+  color: inherit;
+  text-decoration: none;
+}
+.areas li {
+  border-radius: 14px;
+}
+.areas svg {
+  width: min(100%, 170px);
+  margin-bottom: 12px;
+}
+.areas strong {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.areas a:hover strong {
+  text-decoration: underline;
+}
+.areas .study {
+  color: #fff;
+  background: var(--peacock);
+}
+.areas .career {
+  background: var(--marigold);
+}
+.areas .skills {
+  color: #fff;
+  background: #7b3b63;
+}
+.areas .play {
+  background: var(--lagoon);
+}
+.subjects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 20px;
+  list-style: none;
+}
+.subjects a {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+}
+.subjects .cover {
+  margin-bottom: 8px;
+  border-radius: 10px;
+}
+.subjects strong {
+  font-size: 1.15rem;
+}
+.subjects span {
+  color: var(--slate);
+}
+.subjects a:hover strong {
+  text-decoration: underline;
+}
+.links h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+section > .hint {
+  margin-bottom: 14px;
+}
+section > .actions + .check {
+  margin-top: 16px;
+}
+.short {
+  max-width: 320px;
 }
 .chapter ol {
   padding: 0;
@@ -823,6 +904,16 @@ dialog {
 }
 
 @media (max-width: 860px) {
+  .areas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .areas a {
+    padding: 14px;
+  }
+  .filters.row {
+    grid-template-columns: 1fr;
+  }
   .hero,
   .quiet-band,
   .report,

@@ -5,6 +5,7 @@ import type { CourseContent } from "./types";
 export const courses: CourseContent[] = [
   {
     id: "maths-10-quadratics",
+    domain: "study",
     title: "Quadratic equations",
     subject: "Maths",
     level: "Class 10",
@@ -143,6 +144,7 @@ For x² + 2x + 5 = 0, D = 4 − 20 = −16. There are no real roots, so you can 
   },
   {
     id: "maths-10-progressions",
+    domain: "study",
     title: "Arithmetic progressions",
     subject: "Maths",
     level: "Class 10",
@@ -235,6 +237,7 @@ You save ₹100 in the first month and ₹50 more each month after that. In 12 m
   },
   {
     id: "maths-10-trigonometry",
+    domain: "study",
     title: "Introduction to trigonometry",
     subject: "Maths",
     level: "Class 10",
@@ -328,6 +331,7 @@ Draw the triangle first. Then ask which two sides are involved. That tells you t
   },
   {
     id: "physics-9-motion-laws",
+    domain: "study",
     title: "Newton's laws of motion",
     subject: "Physics",
     level: "Class 9",
@@ -455,6 +459,7 @@ When a gun fires, the bullet and the gun feel the same size of force. The bullet
   },
   {
     id: "physics-10-electricity",
+    domain: "study",
     title: "Electricity",
     subject: "Physics",
     level: "Class 10",
@@ -593,6 +598,7 @@ A 9 W LED bulb used 5 hours a day for 30 days uses only 1.35 units.`,
   },
   {
     id: "chemistry-10-reactions",
+    domain: "study",
     title: "Chemical reactions and equations",
     subject: "Chemistry",
     level: "Class 10",
@@ -683,6 +689,7 @@ Gaining oxygen is **oxidation**. Losing oxygen is **reduction**. In CuO + H₂ �
   },
   {
     id: "biology-10-life-processes",
+    domain: "study",
     title: "Life processes",
     subject: "Biology",
     level: "Class 10",
@@ -777,6 +784,7 @@ Blood passes through the heart twice on each trip. This is **double circulation*
   },
   {
     id: "english-tenses",
+    domain: "languages",
     title: "English tenses made clear",
     subject: "English",
     level: "All classes",
@@ -874,6 +882,7 @@ The earlier of two past actions: The train **had left** before we reached the st
   },
   {
     id: "history-ancient-india",
+    domain: "study",
     title: "Ancient India",
     subject: "History",
     level: "All classes",
@@ -961,6 +970,7 @@ He had his messages carved on rocks and pillars in the languages people spoke. T
   },
   {
     id: "computers-python",
+    domain: "coding",
     title: "First steps in Python",
     subject: "Computers",
     level: "College",
@@ -1069,6 +1079,7 @@ If you forget the last line, count never changes and the loop never ends.`,
   },
   {
     id: "aptitude-percentages",
+    domain: "study",
     title: "Percentages for exams",
     subject: "Aptitude",
     level: "Job exams",

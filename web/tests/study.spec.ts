@@ -31,7 +31,7 @@ test("a lesson opens only after choosing a study time", async ({ page }) => {
 test("study time goes on from lesson to lesson", async ({ page }) => {
   await study(page);
   await page.clock.runFor(5 * 60_000);
-  await page.goto("/#/courses");
+  await page.goto("/#/study/class-10/physics");
   await page.locator(".shelf a").last().click();
   await page.locator(".chapter a").first().click();
   await expect(page.getByLabel("My notes")).toBeVisible();

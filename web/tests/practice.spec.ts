@@ -51,12 +51,12 @@ for (const width of [360, 1280]) {
     await check("register");
     await asSampleStudent(page);
     await check("home");
-    for (const name of ["courses", "library", "opportunities", "progress"]) {
+    for (const name of ["study", "study/class-10/maths", "skills", "play", "career", "progress", "profile"]) {
       await page.goto(`/#/${name}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await check(name);
+      await check(name.replaceAll("/", "-"));
     }
-    await page.goto("/#/courses");
+    await page.goto("/#/study/class-10/maths");
     await page.locator(".shelf a").first().click();
     await expect(page.locator(".chapter").first()).toBeVisible();
     await check("course");

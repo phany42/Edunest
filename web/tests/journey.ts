@@ -42,7 +42,7 @@ export async function journey(page: Page, { email, parentPhone }: { email: strin
   await expect(page.getByText("You finished 1 lesson.")).toBeVisible();
   await page.getByRole("button", { name: "Go to my home page" }).click();
 
-  await page.getByRole("link", { name: "Progress", exact: true }).click();
+  await page.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("link", { name: "Parent sign in" }).click();
   await page.getByLabel("Mobile number").fill(parentPhone);

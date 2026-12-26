@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import type { Domain } from "../platform/types";
 import { useLoad } from "../useLoad";
 import { Failed } from "./Content";
 import { rows, server } from "./server";
@@ -6,6 +7,7 @@ import { rows, server } from "./server";
 type LessonRow = { id: string; chapter: string; title: string; position: number; published: boolean };
 type CourseRow = {
   id: string;
+  domain: Domain;
   title: string;
   subject: string;
   level: string;
@@ -20,7 +22,7 @@ const load = () =>
   rows<CourseRow[]>(
     server()
       .from("courses")
-      .select("id, title, subject, level, about, position, published, lessons(id, chapter, title, position, published)")
+      .select("id, domain, title, subject, level, about, position, published, lessons(id, chapter, title, position, published)")
       .order("position")
       .order("position", { referencedTable: "lessons" }),
   );
@@ -163,6 +165,7 @@ function Sheet({ title, onClose, onSave, onDelete, onSaved, children }: SheetPro
 function CourseForm(props: { course: CourseRow | null; last: number; onClose: () => void; onSaved: () => void }) {
   const { course } = props;
   const [draft, setDraft] = useState({
+    domain: course?.domain ?? "study",
     title: course?.title ?? "",
     subject: course?.subject ?? "",
     level: course?.level ?? "",
@@ -185,6 +188,14 @@ function CourseForm(props: { course: CourseRow | null; last: number; onClose: ()
       onDelete={course ? () => rows(table.delete().eq("id", course.id).select("id").single()) : undefined}
     >
       <Text label="Course title" value={draft.title} max={100} onChange={(title) => setDraft({ ...draft, title })} />
+      <div className="field">
+        <label htmlFor="domain">Area</label>
+        <select id="domain" value={draft.domain} onChange={(e) => setDraft({ ...draft, domain: e.target.value as Domain })}>
+          <option value="study">Study</option>
+          <option value="coding">Coding</option>
+          <option value="languages">Languages</option>
+        </select>
+      </div>
       <Text label="Subject" help="Such as Maths. It also picks the picture." value={draft.subject} max={40} onChange={(subject) => setDraft({ ...draft, subject })} />
       <Text label="Class" help="Such as Class 10, College or All classes" value={draft.level} max={40} onChange={(level) => setDraft({ ...draft, level })} />
       <Text label="What students will learn" long value={draft.about} max={300} onChange={(about) => setDraft({ ...draft, about })} />

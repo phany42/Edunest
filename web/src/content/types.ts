@@ -1,3 +1,5 @@
+import type { Domain } from "../platform/types";
+
 export type Question = { prompt: string; options: string[]; answer: number; why: string };
 
 export type LessonContent = {
@@ -13,6 +15,7 @@ export type LessonContent = {
 
 export type CourseContent = {
   id: string;
+  domain: Domain;
   title: string;
   subject: string;
   level: string;

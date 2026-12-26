@@ -1,13 +1,8 @@
 import { useState } from "react";
-import { phone } from "../phone";
 import { platform } from "../platform";
-import type { Me } from "../platform/types";
 import { Alert, useAction } from "../ui";
-import { levels } from "./SignIn";
 
-type Props = { me: Me; onSignedOut: () => Promise<void>; onChanged?: () => Promise<void> };
-
-export function Account({ me, onSignedOut, onChanged }: Props) {
+export function Account({ onSignedOut }: { onSignedOut: () => Promise<void> }) {
   const [deleting, setDeleting] = useState(false);
   const { busy, problem, run } = useAction();
   const leave = (how: () => Promise<void>) =>
@@ -18,39 +13,8 @@ export function Account({ me, onSignedOut, onChanged }: Props) {
   return (
     <section className="account no-print">
       <h2>Your account</h2>
-      {me.userCode && (
-        <p>
-          User ID: <strong>{me.userCode}</strong>
-        </p>
-      )}
-      {onChanged && (
-        <div className="field">
-          <label htmlFor="my-level">Class</label>
-          <select
-            id="my-level"
-            value={me.level ?? ""}
-            disabled={busy}
-            onChange={(e) =>
-              run(async () => {
-                await platform.setLevel(e.target.value);
-                await onChanged();
-              })
-            }
-          >
-            {!me.level && <option value="">Choose</option>}
-            {levels.map((level) => (
-              <option key={level}>{level}</option>
-            ))}
-          </select>
-        </div>
-      )}
       <Alert>{problem}</Alert>
       <div className="actions">
-        {phone && me.role === "student" && (
-          <button className="outline" onClick={() => phone!.chooseApps()}>
-            Choose which apps lock
-          </button>
-        )}
         <button className="outline" disabled={busy} onClick={() => leave(() => platform.signOut())}>
           Sign out
         </button>
