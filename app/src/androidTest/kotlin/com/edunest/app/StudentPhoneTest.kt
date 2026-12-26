@@ -1,10 +1,9 @@
 package com.edunest.app
 
+import android.app.Notification
 import android.app.NotificationManager
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Until
 import androidx.webkit.WebViewCompat
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -123,13 +122,23 @@ class StudentPhoneTest {
     @Test
     fun turningOffThePermissionEndsTheLockAndSaysSo() {
         startLesson()
+        assertNotNull(phone.focus.state.value.session)
         phone.device.executeShellCommand("appops set ${phone.context.packageName} SYSTEM_ALERT_WINDOW deny")
         Thread.sleep(3_000)
         val session = phone.focus.state.value.session
         phone.device.executeShellCommand("appops set ${phone.context.packageName} SYSTEM_ALERT_WINDOW allow")
         assertNull(session)
+
+        val message = phone.context.getString(R.string.notification_off_title)
+        val sent = phone.context.getSystemService(NotificationManager::class.java).activeNotifications
+            .map { it.notification.extras.getString(Notification.EXTRA_TITLE) }
+        assertTrue("Notifications sent: $sent", message in sent)
         phone.device.openNotification()
-        assertTrue(phone.device.wait(Until.hasObject(By.textContains("The app lock stopped")), WAIT_MS))
+        val seen = phone.sees(message)
+        phone.screenshot("lock-turned-off")
+        val details = phone.device.executeShellCommand("dumpsys notification --noredact").lines()
+            .filter { "edunest" in it || "mIntercept" in it || "mZenMode" in it || "mBypassDnd" in it }
         phone.device.pressBack()
+        assertTrue("Not in the notification list:\n${details.joinToString("\n")}", seen)
     }
 }

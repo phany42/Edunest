@@ -88,6 +88,7 @@ function Approve({ child, onApproved }: { child: Child; onApproved: () => void }
 /** The week in one sentence, for the top of the page and for sharing. */
 function inWords(name: string, report: Report): string {
   const days = report.days.filter((d) => d.studiedMs > 0).length;
+  if (days === 0 && report.lessonsThisWeek > 0) return `${name} finished ${count(report.lessonsThisWeek, "lesson")} this week`;
   if (days === 0) return `${name} has not studied on EduNest in the last 7 days`;
   return `${name} studied for ${duration(report.studiedMs)} on ${count(days, "day")} this week`;
 }
