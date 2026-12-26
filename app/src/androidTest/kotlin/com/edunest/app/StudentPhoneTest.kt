@@ -46,8 +46,11 @@ class StudentPhoneTest {
         }
         assertTrue(phone.sees("Learning with everything else switched off", 30_000))
         phone.screenshot("landing")
-        phone.tap("Look around as a sample student")
+        // A slow test phone can show the page a moment before it reacts to taps.
+        var tries = 0
+        do phone.tap("Look around as a sample student") while (!phone.sees("Practice version", 4_000) && ++tries < 4)
         assertTrue(phone.sees("Practice version"))
+        Thread.sleep(3_000)
         phone.screenshot("home")
         assertNull("Nothing is locked outside a lesson", phone.focus.state.value.session)
 
@@ -132,7 +135,9 @@ class StudentPhoneTest {
         val message = phone.context.getString(R.string.notification_off_title)
         val sent = phone.context.getSystemService(NotificationManager::class.java).activeNotifications
             .map { it.notification.extras.getString(Notification.EXTRA_TITLE) }
-        assertTrue("Notifications sent: $sent", message in sent)
+        val log = phone.device.executeShellCommand("logcat -d -t 3000").lines()
+            .filter { "edunest" in it || "NotificationService" in it || "NotifService" in it }.takeLast(40)
+        assertTrue("Notifications sent: $sent\n${log.joinToString("\n")}", message in sent)
         phone.device.openNotification()
         val seen = phone.sees(message)
         phone.screenshot("lock-turned-off")
