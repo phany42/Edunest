@@ -31,11 +31,17 @@ class Phone {
 
     fun tap(text: String) {
         check(sees(text)) { "\"$text\" is not on screen" }
-        try {
-            device.findObject(By.textContains(text)).click()
-        } catch (_: StaleObjectException) {
-            // The page was redrawn between finding the text and tapping it.
-            device.findObject(By.textContains(text))?.click()
+        // A page can be redrawn between finding the text and tapping it.
+        repeat(5) {
+            try {
+                device.findObject(By.textContains(text))?.let {
+                    it.click()
+                    return
+                }
+            } catch (_: StaleObjectException) {
+                // Found again on the next try.
+            }
+            Thread.sleep(500)
         }
     }
 

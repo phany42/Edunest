@@ -52,7 +52,10 @@ class StudentPhoneTest {
         phone.screenshot("landing")
         // A slow test phone can show the page a moment before it reacts to taps.
         phone.tap("Look around as a sample student")
-        if (!phone.sees("Practice version", 20_000)) phone.tap("Look around as a sample student")
+        var tries = 0
+        while (!phone.sees("Practice version", 15_000) && ++tries < 4) {
+            if (phone.sees("Look around as a sample student", 500)) phone.tap("Look around as a sample student")
+        }
         assertTrue(phone.sees("Practice version"))
         Thread.sleep(3_000)
         phone.screenshot("home")

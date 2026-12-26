@@ -16,9 +16,9 @@ adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb install -r -t testapps/fakesocial/build/outputs/apk/debug/fakesocial-debug.apk
 
-# The very first start, before anything is allowed.
+# The very first start, before anything is allowed. A new emulator is still busy, so it gets time to settle.
 adb shell am start -W -n "$APP/.MainActivity"
-sleep 6
+sleep 30
 
 adb shell appops set $APP GET_USAGE_STATS allow
 adb shell appops set $APP SYSTEM_ALERT_WINDOW allow
