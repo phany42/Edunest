@@ -4,6 +4,10 @@ A learning platform without distractions. Students take courses with videos, not
 the menus go away, the clock counts real study time, and in the Android app Instagram, YouTube and other distracting
 apps stay locked until the student finishes. Parents have their own portal with a weekly report.
 
+| Home | Lesson | A locked app |
+| --- | --- | --- |
+| ![Home page](docs/screenshots/home.png) | ![A lesson with a video and notes](docs/screenshots/lesson.png) | ![Lock screen](docs/screenshots/locked.png) |
+
 EduNest is one website with three doors, and an Android app that has the same website inside it:
 
 | Door | Address | Who uses it |

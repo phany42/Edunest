@@ -26,7 +26,8 @@ class SessionNotifications(private val context: Context) {
                 CHANNEL_TURNED_OFF,
                 context.getString(R.string.channel_off),
                 NotificationManager.IMPORTANCE_DEFAULT,
-            ),
+                // Sent just as Do Not Disturb is being switched off, which would otherwise still hide it.
+            ).apply { setBypassDnd(true) },
         )
     }
 

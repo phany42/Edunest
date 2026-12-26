@@ -612,8 +612,15 @@ section > form {
 }
 .room > header p {
   display: grid;
-  margin-right: auto;
+  flex: 1;
+  min-width: 0;
   line-height: 1.25;
+}
+.room > header strong,
+.room > header span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .room > header span {
   color: var(--lagoon);

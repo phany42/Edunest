@@ -120,7 +120,7 @@ function OpenRoom({ me, course, lessonId, done, onDone, onLeave }: RoomProps & {
             Lesson {index + 1} of {course.lessons.length}
           </span>
         </p>
-        <time aria-label="Time studied">{duration(time.studiedMs)}</time>
+        <time aria-label="Time studied">{duration(Math.floor(time.studiedMs / 60_000) * 60_000)}</time>
         {!phone && document.fullscreenEnabled && (
           <button
             className="quiet wide-only"

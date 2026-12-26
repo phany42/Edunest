@@ -105,10 +105,16 @@ class StudentPhoneTest {
 
     @Test
     fun notificationsAreSilentOnlyDuringTheLesson() {
+        // The lesson of an earlier test may only just have ended.
+        Thread.sleep(1_500)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, phone.quietFilter)
         startLesson()
         Thread.sleep(1_500)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, phone.quietFilter)
+
+        // Going straight into the next lesson must not leave the phone silent for good.
+        phone.endAnyLesson()
+        startLesson()
         phone.endAnyLesson()
         Thread.sleep(1_500)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, phone.quietFilter)

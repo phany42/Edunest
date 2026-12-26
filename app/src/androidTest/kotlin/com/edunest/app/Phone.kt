@@ -49,7 +49,7 @@ class Phone {
     }
 
     fun screenshot(name: String) {
-        device.waitForIdle(1_000)
+        Thread.sleep(1_000) // The text of a web page can be found a moment before it is drawn.
         device.executeShellCommand("screencap -p /data/local/tmp/shot-$name.png")
     }
 

@@ -45,6 +45,8 @@ class SiteView(
     private val fullScreen = FullScreenVideo(activity)
 
     init {
+        // With any other size the page cannot tell how tall the screen is.
+        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.allowFileAccess = false
