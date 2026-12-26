@@ -1,0 +1,56 @@
+name: Platform
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  access-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci && npm test
+        working-directory: supabase/tests
+
+  # Runs a complete Supabase inside the job. No real project is touched.
+  whole-platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Start Supabase
+        run: |
+          npx --yes supabase@3.8.0 start --exclude studio,imgproxy,storage-api,realtime,logflare,vector,mailpit,postgres-meta
+          npx --yes supabase@3.8.0 status -o env > /tmp/supabase.env
+          cut -d= -f1 /tmp/supabase.env
+      - name: Use it like the app does
+        run: |
+          set -a; . /tmp/supabase.env; set +a
+          export SUPABASE_URL="$API_URL" SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}"
+          ./gradlew :backend:test
+          grep -h '<testsuite ' backend/build/test-results/test/*.xml
+      - name: Server logs
+        if: failure()
+        run: |
+          docker logs supabase_edge_runtime_edunest 2>&1 | tail -60
+          docker logs supabase_auth_edunest 2>&1 | tail -40
+          cat backend/build/test-results/test/*PlatformTest.xml | head -120

@@ -1,6 +1,7 @@
 package com.edunest.focus
 
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 @Serializable
 enum class LockLevel { SOCIAL_AND_GAMES, EVERYTHING_ELSE }
@@ -62,6 +63,10 @@ data class FinishedSession(
     val studiedMs: Long,
     val plannedMs: Long,
     val outcome: Outcome,
+    val id: String = UUID.randomUUID().toString(),
+    /** The signed-in student this session belongs to, or null if it was done without an account. */
+    val studentId: String? = null,
+    val uploaded: Boolean = false,
 )
 
 /** Study time from sessions that started at or after [sinceWall]. */
