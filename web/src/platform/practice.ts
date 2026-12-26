@@ -280,6 +280,7 @@ export function practicePlatform(): PracticePlatform {
         id,
         video: lesson.video ?? null,
         notes: lesson.notes,
+        phrases: lesson.phrases ?? [],
         questions: lesson.questions.map((q, i) => ({ id: String(i), prompt: q.prompt, options: q.options })),
         myNote: student(read()).notes[id] ?? "",
       };

@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import type { Phrase } from "../content/types";
 import type { Domain } from "../platform/types";
 import { useLoad } from "../useLoad";
 import { Failed } from "./Content";
@@ -208,7 +209,16 @@ function CourseForm(props: { course: CourseRow | null; last: number; onClose: ()
   );
 }
 
-type LessonDraft = { chapter: string; title: string; minutes: number; video: string; notes: string; published: boolean; questions: QuestionDraft[] };
+const phraseLine = ({ say, means, sound }: Phrase) => [say, means, sound].filter(Boolean).join(" | ");
+
+/** Telugu letters mean a Telugu voice. Anything else is read as English. */
+function readPhrase(line: string): Phrase {
+  const [say, means, sound] = line.split("|").map((part) => part.trim());
+  if (!say || !means) throw new Error(`Write what this means after a | sign: ${line.trim()}`);
+  return { say, means, ...(sound && { sound }), lang: /[\u0C00-\u0C7F]/.test(say) ? "te-IN" : "en-IN" };
+}
+
+type LessonDraft = { chapter: string; title: string; minutes: number; video: string; notes: string; phrases: string; published: boolean; questions: QuestionDraft[] };
 type LessonProps = { course: CourseRow; lesson: LessonRow | null; onClose: () => void; onSaved: () => void };
 
 function LessonLoader(props: LessonProps) {
@@ -216,15 +226,15 @@ function LessonLoader(props: LessonProps) {
   const [fetchDraft] = useState(() => async (): Promise<LessonDraft> => {
     if (!lesson) {
       const chapter = course.lessons.at(-1)?.chapter ?? "";
-      return { chapter, title: "", minutes: 10, video: "", notes: "", published: true, questions: [] };
+      return { chapter, title: "", minutes: 10, video: "", notes: "", phrases: "", published: true, questions: [] };
     }
     const [row, questions] = await Promise.all([
-      rows<Omit<LessonDraft, "questions" | "video"> & { video: string | null }>(
-        server().from("lessons").select("chapter, title, minutes, video, notes, published").eq("id", lesson.id).single(),
+      rows<Omit<LessonDraft, "questions" | "video" | "phrases"> & { video: string | null; phrases: Phrase[] }>(
+        server().from("lessons").select("chapter, title, minutes, video, notes, phrases, published").eq("id", lesson.id).single(),
       ),
       rows<QuestionDraft[]>(server().from("questions").select("prompt, options, answer, why").eq("lesson_id", lesson.id).order("position")),
     ]);
-    return { ...row, video: row.video ?? "", questions };
+    return { ...row, video: row.video ?? "", phrases: row.phrases.map(phraseLine).join("\n"), questions };
   });
   const { value, problem, reload } = useLoad(fetchDraft);
   if (problem) return <Failed problem={problem} onRetry={reload} />;
@@ -241,7 +251,8 @@ function LessonForm({ course, lesson, start, onClose, onSaved }: LessonProps & {
     if (draft.video.trim() && !video) throw new Error("That is not a YouTube link. Copy it from YouTube's Share button.");
     const questions = draft.questions.map((q) => ({ ...q, options: q.options.map((o) => o.trim()) }));
     if (questions.some((q) => !q.prompt.trim() || q.options.some((o) => !o))) throw new Error("Fill in every question and all its answers.");
-    const row = { chapter: draft.chapter, title: draft.title, minutes: draft.minutes, notes: draft.notes, published: draft.published, video };
+    const phrases = draft.phrases.split("\n").filter((line) => line.trim()).map(readPhrase);
+    const row = { chapter: draft.chapter, title: draft.title, minutes: draft.minutes, notes: draft.notes, phrases, published: draft.published, video };
     const id = lesson?.id ?? newId(draft.title);
     await rows(
       server().rpc("admin_save_lesson", {
@@ -280,6 +291,15 @@ function LessonForm({ course, lesson, start, onClose, onSaved }: LessonProps & {
         rows={12}
         value={draft.notes}
         onChange={(notes) => setDraft({ ...draft, notes })}
+      />
+      <Text
+        label="Phrases to say aloud"
+        help="One on each line: the phrase | what it means | how it sounds. The last part may be left out."
+        long
+        optional
+        rows={6}
+        value={draft.phrases}
+        onChange={(phrases) => setDraft({ ...draft, phrases })}
       />
       {draft.questions.map((question, i) => (
         <fieldset key={i} className="question">

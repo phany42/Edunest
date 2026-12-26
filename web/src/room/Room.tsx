@@ -9,6 +9,7 @@ import { go } from "../route";
 import { StudyBar } from "../study/StudyMode";
 import { Alert, Loaded, useAction } from "../ui";
 import { useLoad } from "../useLoad";
+import { Phrases } from "./Phrases";
 import { Quiz } from "./Quiz";
 import { useStudyTime } from "./useStudyTime";
 import { Video } from "./Video";
@@ -109,6 +110,7 @@ function LessonView({ lessonId, title, here, isDone, nextTitle, onComplete, onNe
             <div>
               {lesson.video && <Video id={lesson.video} title={title} playing={here} />}
               <Notes text={lesson.notes} />
+              {lesson.phrases.length > 0 && <Phrases phrases={lesson.phrases} />}
               {lesson.questions.length > 0 && <Quiz lesson={lesson} onMarked={() => !isDone && complete()} />}
               <Alert>{problem}</Alert>
               <div className="onward">

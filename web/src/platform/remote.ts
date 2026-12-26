@@ -7,6 +7,7 @@ import {
   type College,
   type Cv,
   type Domain,
+  type Lesson,
   type LibraryLink,
   type Opportunity,
   type Platform,
@@ -184,7 +185,7 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
     },
     async lesson(id) {
       const [lesson, questions, note] = await Promise.all([
-        ask<{ video: string | null; notes: string }>(client.from("lessons").select("video, notes").eq("id", id).single()),
+        ask<Pick<Lesson, "video" | "notes" | "phrases">>(client.from("lessons").select("video, notes, phrases").eq("id", id).single()),
         ask<Question[]>(client.rpc("lesson_questions", { lesson: id })),
         ask<{ body: string } | null>(client.from("lesson_notes").select("body").eq("lesson_id", id).maybeSingle()),
       ]);

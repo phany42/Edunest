@@ -14,6 +14,12 @@ type PhoneBridge = {
   canUnlock(): boolean;
   /** Shows the phone's own check. The answer comes as a "phoneunlock" event with "yes" or "no". */
   askUnlock(): void;
+  /** True when the phone can read this language aloud. Turns true a moment later, with a "phonechange" event. */
+  canSpeak(lang: string): boolean;
+  speak(text: string, lang: string): void;
+  /** The time of the daily study reminder, such as "19:00", or empty. */
+  reminder(): string;
+  setReminder(time: string): void;
   /** Offers a message to the other apps on the phone, such as WhatsApp. */
   share(text: string): void;
   /**

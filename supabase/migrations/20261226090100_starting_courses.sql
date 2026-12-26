@@ -538,3 +538,307 @@ insert into public.questions (lesson_id, position, prompt, options, answer, why)
     ('percent-change', 0, 'A price rises 20%, then falls 20%. Overall it', array['does not change', 'falls 4%', 'rises 4%', 'falls 2%'], 1, '1.2 × 0.8 = 0.96, a fall of 4%.'),
     ('percent-change', 1, 'After a 25% discount, a bag costs ₹900. The marked price was', array['₹1,125', '₹1,200', '₹1,175', '₹1,000'], 1, '900 / 0.75 = 1,200.'),
     ('percent-change', 2, 'Marks go from 40 to 50. The increase is', array['10%', '20%', '25%', '50%'], 2, '10/40 = 25%.');
+insert into public.courses (id, title, subject, level, about, position, published) values
+    ('coding-c-first-steps', 'First steps in C', 'Computers', 'College', 'Write, compile and run small C programs, from the first line of output to functions and arrays.', 11, true);
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('c-hello', 'coding-c-first-steps', 'Basics', 'Your first program', 12, null, 'A computer cannot run C directly. A **compiler**, such as gcc, first turns your file into a program.
+
+## The smallest useful program
+`#include <stdio.h>`
+``
+`int main(void) {`
+`    printf("Hello, EduNest\n");`
+`    return 0;`
+`}`
+
+- **#include <stdio.h>** brings in printf.
+- Every program starts at **main**.
+- **\n** moves to a new line.
+- Each statement ends with a semicolon.
+
+## Compile and run
+Save it as hello.c, then type:
+
+`gcc hello.c -o hello`
+`./hello`
+
+## Showing a value
+`int marks = 87;`
+`printf("Marks: %d\n", marks);`
+
+This prints **Marks: 87**. The %d is a place for a whole number.', 0);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('c-hello', 0, 'Where does a C program start?', array['At the first line', 'At main', 'At printf', 'At return'], 1, 'Whatever else is in the file, running begins at main.'),
+    ('c-hello', 1, 'int marks = 87; What does printf("Marks: %d\n", marks) print?', array['Marks: %d', 'Marks: marks', 'Marks: 87', '87'], 2, '%d is replaced by the whole number that follows.'),
+    ('c-hello', 2, 'What does gcc do?', array['Edits the file', 'Turns the file into a program', 'Shows the output', 'Finds the file'], 1, 'It is a compiler.');
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('c-numbers', 'coding-c-first-steps', 'Basics', 'Numbers that surprise you', 13, null, 'Every variable in C has a **type** that you write down.
+
+`int age = 16;`
+`double height = 1.62;`
+`char grade = ''A'';`
+
+## Dividing whole numbers
+`printf("%d\n", 7 / 2);`
+`printf("%.1f\n", 7 / 2.0);`
+
+The first line prints **3**, not 3.5. When both sides are int, C throws the part after the point away. The second prints **3.5**, because 2.0 is a double.
+
+## The remainder
+**%** gives what is left over. 17 % 5 is 2, because 5 × 3 = 15.
+
+- n % 2 is 0 for an even number.
+- n % 10 is the last digit.
+
+## Changing a variable
+`int n = 5;`
+`n = n + 3;`
+
+Now n is 8. The right side is worked out first, and then stored.', 1);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('c-numbers', 0, 'What does printf("%d\n", 7 / 2) print?', array['3', '3.5', '4', '1'], 0, 'Both numbers are int, so the part after the point is thrown away.'),
+    ('c-numbers', 1, 'What is 17 % 5 in C?', array['3', '2', '0.85', '12'], 1, '5 goes into 17 three times, and 2 is left.'),
+    ('c-numbers', 2, 'int n = 5; n = n + 3; What is n now?', array['5', '3', '8', '53'], 2, '5 + 3 is worked out first, and then stored in n.');
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('c-choices', 'coding-c-first-steps', 'Control', 'Choices and loops', 14, null, '## if and else
+`int marks = 87;`
+`if (marks > 90) {`
+`    printf("A\n");`
+`} else if (marks > 75) {`
+`    printf("B\n");`
+`} else {`
+`    printf("C\n");`
+`}`
+
+This prints **B**. C tries each condition from the top and stops at the first that is true.
+
+Use **==** to compare. A single = stores a value, and gcc lets you write it by mistake.
+
+## Repeating with for
+`for (int i = 1; i <= 5; i++) {`
+`    printf("%d ", i * 7);`
+`}`
+
+This prints 7 14 21 28 35. The three parts say where to **start**, when to **go on**, and what to **change** each time.
+
+## Adding up
+`int sum = 0;`
+`for (int i = 1; i <= 10; i++) {`
+`    sum = sum + i;`
+`}`
+
+At the end, sum is 55. Set it to 0 first. C does not do that for you.', 2);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('c-choices', 0, 'marks is 87. What does the first program print?', array['A', 'B', 'C', 'A and B'], 1, '87 is not more than 90, but it is more than 75.'),
+    ('c-choices', 1, 'How often does for (int i = 0; i < 4; i++) repeat its lines?', array['3 times', '4 times', '5 times', 'It never stops'], 1, 'For i = 0, 1, 2 and 3.'),
+    ('c-choices', 2, 'Why must sum start at 0?', array['C does not set it for you', 'printf needs it', 'for changes it to 1', 'It makes the loop faster'], 0, 'Without it, sum starts with whatever was in that place in memory.');
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('c-functions-arrays', 'coding-c-first-steps', 'Building blocks', 'Functions and arrays', 15, null, '## A function of your own
+`#include <stdio.h>`
+``
+`int square(int n) {`
+`    return n * n;`
+`}`
+``
+`int main(void) {`
+`    printf("%d\n", square(6));`
+`    return 0;`
+`}`
+
+This prints **36**. The word before the name is the type that comes back. **return** gives the answer.
+
+## Many values under one name
+`int days[3] = {30, 45, 60};`
+`int total = 0;`
+`for (int i = 0; i < 3; i++) {`
+`    total = total + days[i];`
+`}`
+`printf("%d %d %d\n", days[0], days[2], total);`
+
+This prints **30 60 135**. Counting starts at 0, so the last of three is days[2].
+
+C does **not** stop you at days[3]. It reads whatever lies there, and the program may crash or give nonsense. Checking the limit is your job.
+
+## Text
+`char name[] = "Asha";`
+`printf("%s %c\n", name, name[0]);`
+
+This prints **Asha A**. Text is an array of characters with a hidden zero at the end, so this one takes 5 places.', 3);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('c-functions-arrays', 0, 'int days[3] = {30, 45, 60}; What is days[2]?', array['30', '45', '60', 'An error'], 2, 'Counting starts at 0, so 2 is the third value.'),
+    ('c-functions-arrays', 1, 'What does square(6) give?', array['12', '36', '66', '6'], 1, 'It returns 6 * 6.'),
+    ('c-functions-arrays', 2, 'How many places does char name[] = "Asha" take?', array['1', '4', '5', '6'], 2, 'Four letters and a hidden zero that marks the end.');
+insert into public.courses (id, title, subject, level, about, position, published) values
+    ('coding-java-first-steps', 'First steps in Java', 'Computers', 'College', 'From printing a line to your own class, with the mistakes that beginners meet.', 12, true);
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('java-hello', 'coding-java-first-steps', 'Basics', 'Your first class', 12, null, 'In Java, all code lives inside a **class**. The file has the same name as the class: Main.java.
+
+`public class Main {`
+`    public static void main(String[] args) {`
+`        String name = "Asha";`
+`        int marks = 87;`
+`        System.out.println(name + " got " + marks);`
+`    }`
+`}`
+
+This prints **Asha got 87**.
+
+## Compile and run
+`javac Main.java`
+`java Main`
+
+javac makes a file of **bytecode**. The java command runs that on any computer that has Java.
+
+## Joining text and numbers
+- "2" + 3 gives 23, because one side is text.
+- 2 + 3 gives 5.
+- "Total: " + 2 + 3 gives Total: 23. Java goes from left to right.
+- "Total: " + (2 + 3) gives Total: 5.', 0);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('java-hello', 0, 'What does "Total: " + 2 + 3 give?', array['Total: 5', 'Total: 23', 'Total: 2 3', 'An error'], 1, 'From left to right, the text takes in 2 and then 3.'),
+    ('java-hello', 1, 'A public class is called Main. What must the file be called?', array['main.txt', 'Main.java', 'java.Main', 'Any name'], 1, 'The file has the name of the class, with the same capital letter.'),
+    ('java-hello', 2, 'Which command turns the file into bytecode?', array['java', 'javac', 'run', 'print'], 1, 'The c stands for compiler.');
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('java-loops', 'coding-java-first-steps', 'Basics', 'Choices and loops', 13, null, '## Whole numbers divide to whole numbers
+7 / 2 is **3**. 7 / 2.0 is **3.5**, because one side has a point.
+
+## if and else
+`int marks = 87;`
+`if (marks >= 35) {`
+`    System.out.println("Pass");`
+`} else {`
+`    System.out.println("Try again");`
+`}`
+
+## Repeating with for
+`for (int i = 1; i <= 3; i++) {`
+`    System.out.println("Row " + i);`
+`}`
+
+This prints Row 1, Row 2 and Row 3.
+
+## Repeating with while
+Use while when you do not know how many times:
+
+`int n = 20;`
+`while (n > 3) {`
+`    n = n / 2;`
+`}`
+`System.out.println(n);`
+
+n goes 20, 10, 5, 2. Then 2 > 3 is false, so it prints **2**.', 1);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('java-loops', 0, 'What does the while program print?', array['3', '2', '5', '20'], 1, '20, 10, 5, 2. It stops when n is no longer more than 3.'),
+    ('java-loops', 1, 'What is 7 / 2 in Java?', array['3', '3.5', '4', 'An error'], 0, 'Two whole numbers give a whole number.'),
+    ('java-loops', 2, 'for (int i = 1; i <= 3; i++) runs its lines', array['2 times', '3 times', '4 times', 'for ever'], 1, 'For i = 1, 2 and 3.');
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('java-text-lists', 'coding-java-first-steps', 'Working with data', 'Text, arrays and lists', 14, null, '## Comparing text
+`String a = "Asha";`
+`String b = new String("Asha");`
+`System.out.println(a == b);`
+`System.out.println(a.equals(b));`
+
+This prints **false**, then **true**. For text, == asks whether both are the same object. **equals** asks whether the letters are the same, and that is what you nearly always want.
+
+- a.length() is 4.
+- a.charAt(0) is A.
+
+## Arrays have a fixed size
+`int[] marks = {45, 80, 62};`
+`int best = marks[0];`
+`for (int m : marks) {`
+`    if (m > best) {`
+`        best = m;`
+`    }`
+`}`
+`System.out.println(best);`
+
+This prints **80**. Asking for marks[3] stops the program with ArrayIndexOutOfBoundsException, because the last place is 2.
+
+## Lists can grow
+`ArrayList<String> names = new ArrayList<>();`
+`names.add("Asha");`
+`names.add("Ravi");`
+`System.out.println(names.size() + " " + names.get(1));`
+
+This prints **2 Ravi**. Put import java.util.ArrayList; at the top of the file.', 2);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('java-text-lists', 0, 'How do you ask whether two texts have the same letters?', array['a == b', 'a = b', 'a.equals(b)', 'a.same(b)'], 2, '== asks whether both are the same object.'),
+    ('java-text-lists', 1, 'int[] marks = {45, 80, 62}; What happens with marks[3]?', array['It gives 62', 'It gives 0', 'The program stops with an exception', 'It adds a place'], 2, 'The places are 0, 1 and 2.'),
+    ('java-text-lists', 2, 'names holds "Asha" and "Ravi". What is names.get(1)?', array['Asha', 'Ravi', '2', 'An error'], 1, 'Counting starts at 0.');
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('java-objects', 'coding-java-first-steps', 'Working with data', 'A class of your own', 15, null, 'A class describes a kind of thing. An **object** is one of them.
+
+`class Student {`
+`    String name;`
+`    int marks;`
+``
+`    Student(String name, int marks) {`
+`        this.name = name;`
+`        this.marks = marks;`
+`    }`
+``
+`    boolean passed() {`
+`        return marks >= 35;`
+`    }`
+`}`
+
+- **name** and **marks** are fields. Each student has their own.
+- The part with the name of the class is the **constructor**. It runs when an object is made.
+- **passed** is a method. It works with the fields of that one student.
+
+## Using it
+`Student s = new Student("Ravi", 30);`
+`System.out.println(s.name + " " + s.passed());`
+
+This prints **Ravi false**, because 30 is less than 35.
+
+**this.name** is the field, and name alone is what was passed in. Without this., the field would stay empty.', 3);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('java-objects', 0, 'What does the last program print?', array['Ravi true', 'Ravi false', 'Ravi 30', 'false'], 1, '30 >= 35 is false.'),
+    ('java-objects', 1, 'When does the constructor run?', array['When the program ends', 'When an object is made with new', 'When a field is read', 'Never by itself'], 1, 'new Student(...) calls it.'),
+    ('java-objects', 2, 'What is this.name?', array['The field of this object', 'The name of the class', 'The value passed in', 'A new variable'], 0, 'this means the object itself.');
+insert into public.courses (id, title, subject, level, about, position, published) values
+    ('spoken-english-daily', 'Spoken English for every day', 'English', 'All classes', 'Phrases to hear, hide and say aloud: meeting people, college, the phone and a job interview.', 13, true);
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('spoken-english-meeting', 'spoken-english-daily', 'Everyday talk', 'Meeting someone', 10, null, 'Listen to a phrase and read what it is for. Hide it, say it aloud, then check yourself. A phrase you were not sure about comes back at the end.
+
+**Tip:** In a first talk, a short question back keeps it going: And you?', 0);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('spoken-english-meeting', 0, 'Someone says: Nice to meet you. What do you answer?', array['Yes, I am', 'Nice to meet you too', 'I am fine', 'Thank you, bye'], 1, 'Too means you feel the same.'),
+    ('spoken-english-meeting', 1, 'What do you do? asks about', array['your work or studies', 'what you are doing this minute', 'your health', 'your plans for today'], 0, 'What are you doing? is the question about this minute.'),
+    ('spoken-english-meeting', 2, 'Which is right?', array['I am from Vijayawada', 'I am coming from Vijayawada since birth', 'I from Vijayawada', 'I am of Vijayawada'], 0, 'I am from ... names your home town.');
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('spoken-english-college', 'spoken-english-daily', 'Everyday talk', 'In class and at college', 10, null, 'Listen to a phrase and read what it is for. Hide it, say it aloud, then check yourself. A phrase you were not sure about comes back at the end.
+
+**Tip:** Could you and May I sound more polite than Can you and I want.', 1);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('spoken-english-college', 0, 'You take a friend''s book for two days. You', array['lend it', 'borrow it', 'rent it', 'keep it'], 1, 'You borrow. Your friend lends.'),
+    ('spoken-english-college', 1, 'When is it due? asks for', array['the price', 'the last date', 'the place', 'the reason'], 1, 'Due means it must be given in by then.'),
+    ('spoken-english-college', 2, 'Which is right?', array['I didn''t understood', 'I didn''t understand', 'I not understand', 'I don''t understood'], 1, 'After didn''t comes the plain form of the verb.');
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('spoken-english-phone', 'spoken-english-daily', 'Everyday talk', 'On the phone', 10, null, 'Listen to a phrase and read what it is for. Hide it, say it aloud, then check yourself. A phrase you were not sure about comes back at the end.
+
+**Tip:** The other person cannot see you, so say who you are first.', 2);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('spoken-english-phone', 0, 'Hold on means', array['wait', 'hang up', 'speak louder', 'call later'], 0, 'It asks the other person to stay on the line.'),
+    ('spoken-english-phone', 1, 'You cannot hear well. You ask', array['Could you speak up?', 'Could you shut up?', 'Could you hold up?', 'Could you call up?'], 0, 'Speak up means speak louder.'),
+    ('spoken-english-phone', 2, 'How do you say who you are on the phone?', array['I am Ravi here speaking', 'This is Ravi speaking', 'Myself Ravi', 'It is me who is Ravi'], 1, 'On the phone, English uses this is.');
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('spoken-english-interview', 'spoken-english-daily', 'Everyday talk', 'At a job interview', 10, null, 'Listen to a phrase and read what it is for. Hide it, say it aloud, then check yourself. A phrase you were not sure about comes back at the end.
+
+**Tip:** Give one real example for each thing you say about yourself.', 3);
+insert into public.questions (lesson_id, position, prompt, options, answer, why) values
+    ('spoken-english-interview', 0, 'Which is right?', array['I have completed my B.Com. last year', 'I completed my B.Com. last year', 'I am completed my B.Com.', 'I have complete my B.Com.'], 1, 'With a finished time such as last year, use the simple past.'),
+    ('spoken-english-interview', 1, 'I''m good ___ working with numbers.', array['in', 'at', 'on', 'with'], 1, 'Good at is followed by what you do well.'),
+    ('spoken-english-interview', 2, 'What makes a strength believable?', array['Saying it twice', 'A real example', 'A long answer', 'Speaking fast'], 1, 'An example shows that you have done it.');
+insert into public.courses (id, title, subject, level, about, position, published) values
+    ('spoken-telugu-daily', 'Spoken Telugu for every day', 'Telugu', 'All classes', 'First phrases in Telugu for greeting people, shopping, finding the way and school.', 14, false);
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('spoken-telugu-greetings', 'spoken-telugu-daily', 'First words', 'Greetings', 10, null, 'Listen to a phrase and read what it is for. Hide it, say it aloud, then check yourself. A phrase you were not sure about comes back at the end.', 0);
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('spoken-telugu-shop', 'spoken-telugu-daily', 'First words', 'At a shop', 10, null, 'Listen to a phrase and read what it is for. Hide it, say it aloud, then check yourself. A phrase you were not sure about comes back at the end.', 1);
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('spoken-telugu-way', 'spoken-telugu-daily', 'First words', 'Finding the way', 10, null, 'Listen to a phrase and read what it is for. Hide it, say it aloud, then check yourself. A phrase you were not sure about comes back at the end.', 2);
+insert into public.lessons (id, course_id, chapter, title, minutes, video, notes, position) values
+    ('spoken-telugu-class', 'spoken-telugu-daily', 'First words', 'At school', 10, null, 'Listen to a phrase and read what it is for. Hide it, say it aloud, then check yourself. A phrase you were not sure about comes back at the end.', 3);

@@ -8,7 +8,7 @@ export function Skills({ courses, done }: Learning) {
       <h1>Coding and languages</h1>
       <p>These are for every class. Start anywhere.</p>
       <Shelf title="Coding" courses={courses.filter((c) => c.domain === "coding")} done={done} />
-      <Shelf title="Languages" courses={courses.filter((c) => c.domain === "languages")} done={done} />
+      <Shelf title="Spoken languages" courses={courses.filter((c) => c.domain === "languages")} done={done} />
     </>
   );
 }

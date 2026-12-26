@@ -6,12 +6,12 @@ export const asSampleStudent = async (page: Page) => {
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 };
 
-type Fake = { calls: string[]; canLock: boolean; canUnlock: boolean; leftMs: number };
+type Fake = { calls: string[]; canLock: boolean; canUnlock: boolean; leftMs: number; voices: string[]; reminder: string };
 
 /** Makes the site believe that it runs inside the Android app. Every request to the phone is written to `calls`. */
 export const fakePhone = (page: Page, start: Partial<Fake> = {}) =>
   page.addInitScript((given) => {
-    const fake = { calls: [] as string[], canLock: true, canUnlock: true, leftMs: 0, ...given };
+    const fake = { calls: [] as string[], canLock: true, canUnlock: true, leftMs: 0, voices: [] as string[], reminder: "", ...given };
     const note = (name: string) => (value?: unknown) => void fake.calls.push(value === undefined ? name : `${name} ${value}`);
     Object.assign(window, {
       fake,
@@ -33,6 +33,13 @@ export const fakePhone = (page: Page, start: Partial<Fake> = {}) =>
         studyLeftMs: () => fake.leftMs,
         canUnlock: () => fake.canUnlock,
         askUnlock: note("unlock"),
+        reminder: () => fake.reminder,
+        setReminder(time: string) {
+          fake.calls.push(`remind ${time}`);
+          fake.reminder = time;
+        },
+        canSpeak: (lang: string) => fake.voices.includes(lang),
+        speak: (text: string, lang: string) => void fake.calls.push(`speak ${lang} ${text}`),
       },
     });
   }, start);

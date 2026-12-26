@@ -1,3 +1,4 @@
+import type { Phrase } from "../content/types";
 import type { ExamSubject, Marks, Stream } from "../career/suggest";
 
 export type Role = "student" | "parent" | "admin";
@@ -25,7 +26,7 @@ export type LessonInfo = { id: string; chapter: string; title: string; minutes: 
 export type Domain = "study" | "coding" | "languages";
 export type Course = { id: string; domain: Domain; title: string; subject: string; level: string; about: string; lessons: LessonInfo[] };
 export type Question = { id: string; prompt: string; options: string[] };
-export type Lesson = { id: string; video: string | null; notes: string; questions: Question[]; myNote: string };
+export type Lesson = { id: string; video: string | null; notes: string; phrases: Phrase[]; questions: Question[]; myNote: string };
 export type QuizResult = {
   score: number;
   total: number;

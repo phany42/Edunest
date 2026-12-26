@@ -944,6 +944,31 @@ section > form {
 .room small {
   color: var(--lagoon);
 }
+.phrases {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+  margin-top: 40px;
+}
+.phrases h2 {
+  font-size: 1.8rem;
+}
+.phrase {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  min-height: 168px;
+  padding: 20px;
+  background: #0b4451;
+  border-radius: 8px;
+}
+.phrase strong {
+  font-size: 1.5rem;
+  line-height: 1.35;
+}
+.phrase em {
+  font-style: normal;
+}
 .quiz {
   max-width: 720px;
   margin-top: 56px;

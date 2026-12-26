@@ -420,6 +420,23 @@ test('a profile and applications are read by their student only', async () => {
   await db.exec(`delete from parent_links where student_id = '${QUIET}'`)
 })
 
+test('phrases are saved with a lesson, and a course nobody has read yet stays hidden', async () => {
+  const [{ phrases }] = await as(RAVI, "select phrases from lessons where id = 'spoken-english-meeting'")
+  assert.equal(phrases.length, 8)
+  assert.deepEqual(Object.keys(phrases[0]).sort(), ['lang', 'means', 'say'])
+  assert.equal((await as(RAVI, "select id from courses where id = 'spoken-telugu-daily'")).length, 0)
+  assert.equal((await as(RAVI, "select id from lessons where course_id = 'spoken-telugu-daily'")).length, 0)
+  assert.equal((await as(ADMIN, "select id from lessons where course_id = 'spoken-telugu-daily'")).length, 4)
+  const lesson = { id: 'phrases-new', course_id: 'spoken-english-daily', chapter: 'Extra', title: 'More', minutes: 5, video: null, notes: '', position: 9, published: true }
+  const saved = async () => (await as(RAVI, "select phrases from lessons where id = 'phrases-new'"))[0].phrases
+  await as(ADMIN, "select admin_save_lesson($1, '[]')", [{ ...lesson, phrases: [phrases[0]] }])
+  assert.deepEqual(await saved(), [phrases[0]])
+  await as(ADMIN, "select admin_save_lesson($1, '[]')", [lesson])
+  assert.deepEqual(await saved(), [phrases[0]], 'kept when none are sent')
+  await as(ADMIN, "select admin_save_lesson($1, '[]')", [{ ...lesson, phrases: [] }])
+  assert.deepEqual(await saved(), [])
+})
+
 test('deleting an account removes everything about it', async () => {
   await as(ASHA, 'select delete_my_account()')
   for (const table of ['students', 'study_sessions', 'study_times', 'content_reports']) {

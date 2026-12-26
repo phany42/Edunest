@@ -1,8 +1,10 @@
+import { coding } from "./coding.ts";
+import { spoken } from "./spoken.ts";
 import type { CourseContent } from "./types";
 
 // EduNest's own starting lessons. Notes and questions are original; videos stay on YouTube and play inside the lesson.
 // Run `npm run content` after a change to rebuild the database migration.
-export const courses: CourseContent[] = [
+const first: CourseContent[] = [
   {
     id: "maths-10-quadratics",
     domain: "study",
@@ -1315,3 +1317,7 @@ A price after a 20% increase is ₹600. What was it before? Do not take 20% off 
     ],
   },
 ];
+
+/** With the courses that still wait for someone to read them. */
+export const allCourses = [...first, ...coding, ...spoken];
+export const courses = allCourses.filter((c) => c.published !== false);
