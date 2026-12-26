@@ -4,8 +4,9 @@ import { defineConfig } from "@playwright/test";
 // after `npm run build -- --outDir dist-server` with its address.
 const withServer = Boolean(process.env.API_URL);
 
+// Vite otherwise refuses to run two previews of one project, which is what this needs.
 const preview = (folder: string, port: number) => ({
-  command: `npx vite preview --host 127.0.0.1 --port ${port} --outDir ${folder}`,
+  command: `npx vite preview --host 127.0.0.1 --port ${port} --outDir ${folder} --bypass-lock`,
   url: `http://127.0.0.1:${port}`,
 });
 
