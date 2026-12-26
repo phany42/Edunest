@@ -65,5 +65,13 @@ class Phone {
         device.executeShellCommand("screencap -p /data/local/tmp/shot-$name.png")
     }
 
+    /** The words on screen and the last messages from the web page, for explaining a failure. */
+    fun describe(): String {
+        val words = device.findObjects(By.pkg(context.packageName)).mapNotNull { runCatching { it.text }.getOrNull() }
+        val log = device.executeShellCommand("logcat -d -t 4000").lines()
+            .filter { "chromium" in it || "cr_" in it || "WebView" in it || "ANR" in it || "Skipped" in it }
+        return "On screen: ${words.filter { it.isNotBlank() }}\n${log.takeLast(40).joinToString("\n")}"
+    }
+
     fun endAnyLesson() = onMain { focus.stop() }
 }

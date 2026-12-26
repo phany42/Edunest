@@ -11,6 +11,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,7 +57,10 @@ class StudentPhoneTest {
         while (!phone.sees("Practice version", 15_000) && ++tries < 4) {
             if (phone.sees("Look around as a sample student", 500)) phone.tap("Look around as a sample student")
         }
-        assertTrue(phone.sees("Practice version"))
+        if (!phone.sees("Practice version")) {
+            phone.screenshot("after-tap")
+            fail("The sample did not open.\n${phone.describe()}")
+        }
         Thread.sleep(3_000)
         phone.screenshot("home")
         assertNull("Nothing is locked outside a lesson", phone.focus.state.value.session)
