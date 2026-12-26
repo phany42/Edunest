@@ -32,6 +32,11 @@ class FocusStore(context: Context) {
         get() = prefs.getString("held", null)?.let { json.decodeFromString(it) } ?: emptyList()
         set(value) = prefs.edit { putString("held", json.encodeToString(value)) }
 
+    /** When to remind the student to study, such as "19:00", or empty. */
+    var reminder: String
+        get() = prefs.getString("reminder", null).orEmpty()
+        set(value) = prefs.edit { putString("reminder", value) }
+
     /** Do Not Disturb as it was before the lesson, on Android versions where EduNest has to put it back itself. */
     var savedDnd: String?
         get() = prefs.getString("dnd", null)

@@ -1,5 +1,6 @@
 package com.edunest.app.web
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -7,6 +8,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
@@ -23,6 +25,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import com.edunest.app.R
+import com.edunest.app.focus.DailyReminder
 import com.edunest.app.focus.FocusController
 import com.edunest.app.focus.Permissions
 
@@ -48,6 +51,9 @@ class SiteView(
     private val fullScreen = FullScreenVideo(activity)
     private val unlock = Unlock(activity) { yes -> tellPage("phoneunlock", if (yes) "yes" else "no") }
 
+    private val speaker = Speaker(activity, onReady = ::tellPageAboutPhone)
+    private val reminder = DailyReminder(activity)
+
     init {
         // With any other size the page cannot tell how tall the screen is.
         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -59,7 +65,8 @@ class SiteView(
         webViewClient = Pages()
         webChromeClient = fullScreen
         // Frames from other sites, such as the video player, can see this object too. It can only lock and unlock
-        // the student's own apps, open two EduNest screens and offer text to share. It returns nothing about the student.
+        // the student's own apps, open EduNest screens, offer text to share,
+        // read text aloud and set the daily reminder. It returns nothing about the student.
         addJavascriptInterface(Bridge(), "EduNestPhone")
         loadUrl(HOME)
     }
@@ -69,6 +76,11 @@ class SiteView(
         fullScreen.isOpen -> true.also { fullScreen.onHideCustomView() }
         canGoBack() -> true.also { goBack() }
         else -> false
+    }
+
+    override fun destroy() {
+        speaker.close()
+        super.destroy()
     }
 
     /** Lets the open page notice that a permission changed. */
@@ -114,6 +126,24 @@ class SiteView(
 
         @JavascriptInterface
         fun stopStudy() = activity.runOnUiThread { focus.stop() }
+
+        @JavascriptInterface
+        fun canSpeak(lang: String): Boolean = speaker.canSpeak(lang)
+
+        @JavascriptInterface
+        fun speak(text: String, lang: String) = speaker.speak(text, lang)
+
+        @JavascriptInterface
+        fun reminder(): String = reminder.time
+
+        @JavascriptInterface
+        fun setReminder(time: String) = activity.runOnUiThread {
+            reminder.set(time)
+            // Does nothing when the student has already allowed or refused notifications for good.
+            if (time.isNotEmpty() && Build.VERSION.SDK_INT >= 33) {
+                activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+            }
+        }
 
         @JavascriptInterface
         fun studyLeftMs(): Long = focus.leftMs()

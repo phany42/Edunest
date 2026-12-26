@@ -1,6 +1,7 @@
 import { phone } from "../phone";
 import { platform } from "../platform";
 import type { Me } from "../platform/types";
+import { ReminderSwitch } from "../ReminderSwitch";
 import { Alert, useAction } from "../ui";
 import { UnlockSwitch } from "../Unlock";
 import { Account } from "./Account";
@@ -50,6 +51,7 @@ export function Profile({ me, onSignedOut, onChanged }: Props) {
             </button>
           </div>
           <UnlockSwitch />
+          <ReminderSwitch />
         </section>
       )}
       <Account onSignedOut={onSignedOut} />

@@ -60,5 +60,6 @@ class FocusService : Service() {
 class ResumeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         (context.applicationContext as EduNestApp).focus.resumeIfNeeded()
+        DailyReminder(context).schedule()
     }
 }

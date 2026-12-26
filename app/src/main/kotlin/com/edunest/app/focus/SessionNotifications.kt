@@ -42,6 +42,13 @@ class SessionNotifications(private val context: Context) {
                 setSound(null, null)
             },
         )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_REMINDER,
+                context.getString(R.string.channel_reminder),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
     }
 
     fun running(): Notification = base(CHANNEL_RUNNING)
@@ -91,6 +98,15 @@ class SessionNotifications(private val context: Context) {
             .build(),
     )
 
+    fun showReminder() = manager.notify(
+        REMINDER_ID,
+        base(CHANNEL_REMINDER)
+            .setContentTitle(context.getString(R.string.notification_reminder))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .build(),
+    )
+
     private fun base(channel: String) = NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notification)
         .setColor(context.getColor(R.color.peacock))
@@ -108,6 +124,8 @@ class SessionNotifications(private val context: Context) {
         private const val TURNED_OFF_ID = 2
         private const val CALLING_ID = 3
         private const val HELD_ID = 4
+        private const val REMINDER_ID = 5
+        private const val CHANNEL_REMINDER = "reminder"
         private const val CHANNEL_CALLS = "calls"
         private const val CHANNEL_RUNNING = "session"
         private const val CHANNEL_TURNED_OFF = "turned-off"

@@ -101,3 +101,20 @@ test("in a browser the profile has nothing for a phone", async ({ page }) => {
   await expect(page.getByRole("button", { name: /while I study|while studying/ })).toHaveCount(0);
   await expect(page.getByLabel(/fingerprint/)).toHaveCount(0);
 });
+
+test("a daily reminder can be switched on, moved and switched off", async ({ page }) => {
+  await fakePhone(page);
+  await asSampleStudent(page);
+  await page.goto("/#/profile");
+  const remind = page.getByRole("checkbox", { name: "Remind me to study every day" });
+  await expect(page.getByLabel("At what time")).toHaveCount(0);
+  await remind.check();
+  expect(await phoneCalls(page)).toContain("remind 19:00");
+  await page.getByLabel("At what time").fill("18:30");
+  expect((await phoneCalls(page)).at(-1)).toBe("remind 18:30");
+  await page.goto("/#/progress");
+  await page.goto("/#/profile");
+  await expect(page.getByLabel("At what time")).toHaveValue("18:30");
+  await remind.uncheck();
+  expect((await phoneCalls(page)).at(-1)).toBe("remind ");
+});

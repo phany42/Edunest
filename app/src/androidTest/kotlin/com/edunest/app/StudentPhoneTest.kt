@@ -2,10 +2,13 @@ package com.edunest.app
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.Intent
 import android.provider.Settings
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.webkit.WebViewCompat
+import com.edunest.app.focus.DailyReminder
+import com.edunest.app.focus.ReminderReceiver
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -181,6 +184,32 @@ class StudentPhoneTest {
         phone.endAnyLesson()
         Thread.sleep(1_500)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, phone.quietFilter)
+    }
+
+    @Test
+    fun theDailyReminderWaitsWhileStudying() {
+        val manager = phone.context.getSystemService(NotificationManager::class.java)
+        val message = phone.context.getString(R.string.notification_reminder)
+        val shown = { manager.activeNotifications.any { it.notification.extras.getString(Notification.EXTRA_TITLE) == message } }
+        val timeComes = {
+            phone.context.sendBroadcast(Intent(phone.context, ReminderReceiver::class.java))
+            Thread.sleep(2_000)
+        }
+        val reminder = DailyReminder(phone.context)
+        reminder.set("19:00")
+        try {
+            startLesson()
+            timeComes()
+            assertFalse(shown())
+            phone.endAnyLesson()
+            timeComes()
+            assertTrue(shown())
+            val alarms = phone.device.executeShellCommand("dumpsys alarm")
+            assertTrue("The next day's reminder is set", "ReminderReceiver" in alarms)
+        } finally {
+            reminder.set("")
+            manager.cancelAll()
+        }
     }
 
     @Test

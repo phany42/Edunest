@@ -29,6 +29,9 @@
         <intent>
             <action android:name="android.intent.action.DIAL" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application
@@ -77,6 +80,10 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".focus.ReminderReceiver"
+            android:exported="false" />
 
         <!-- Only has an effect on phones a school has enrolled with EduNest as the device owner. -->
         <receiver
