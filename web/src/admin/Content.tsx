@@ -117,7 +117,7 @@ function EditDialog({ title, editor, fields, item, onClose, onSaved }: DialogPro
 
   function save(event: FormEvent) {
     event.preventDefault();
-    const optional = ["url", "body", "class_level", "board", "review_by", "deadline", "subject_id", "sector"];
+    const optional = ["url", "body", "class_level", "board", "review_by", "deadline", "subject_id", "sector", "apply_email", "employer_agreed_on"];
     const row = Object.fromEntries(
       fields.map((field) => {
         const text = field.when && !field.when(values) ? "" : values[field.name].trim();

@@ -13,7 +13,7 @@ export function Career({ me, parts }: { me: Me; parts: string[] }) {
   const [page, name] = parts;
   if (page === "exam") return <CareerExam me={me} />;
   if (page === "result") return <CareerResult />;
-  if (page === "openings") return <Openings key={name} start={name} />;
+  if (page === "openings") return <Openings key={name} me={me} start={name} />;
   if (page === "apply") return <Apply me={me} id={decodeURIComponent(name ?? "")} />;
   if (page === "profile") return <CvPage />;
   if (page === "applications") return <Applications />;

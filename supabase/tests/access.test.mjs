@@ -437,6 +437,89 @@ test('phrases are saved with a lesson, and a course nobody has read yet stays hi
   assert.deepEqual(await saved(), [])
 })
 
+const asServer = async (sql, params = []) => db.transaction(async (tx) => {
+  await tx.exec('set local role service_role')
+  return (await tx.query(sql, params)).rows
+})
+
+test("each approved child's parent gets one mail a day, at the parent's own address", async () => {
+  const take = () => asServer('select * from take_report_mails()')
+  await db.exec(`insert into parent_links (parent_id, student_id) values ('${PARENT}', '${QUIET}') on conflict do nothing`)
+  assert.deepEqual(await take(), [], 'nobody gave an address')
+  await refused(QUIET, "insert into parent_contacts (parent_id, email) values ($1, 'x@example.com')", [QUIET])
+  await refused(PARENT, "insert into parent_contacts (parent_id, email) values ($1, 'not an address')", [PARENT])
+  await as(PARENT, "insert into parent_contacts (parent_id, email) values ($1, 'home@example.com')", [PARENT])
+  assert.equal((await as(ADMIN, 'select * from parent_contacts')).length, 0)
+
+  const children = (await db.query(`select student_id from parent_links where parent_id = '${PARENT}'`)).rows.length
+  const mails = await take()
+  assert.equal(mails.length, children)
+  assert.ok(mails.every((m) => m.email === 'home@example.com' && 'studied_ms' in m.report))
+  assert.deepEqual(await take(), [], 'only once a day')
+
+  // One that failed is given back, and comes again on the next run.
+  await asServer('delete from report_deliveries where student_id = $1', [QUIET])
+  assert.deepEqual((await take()).map((m) => m.student_id), [QUIET])
+  for (const who of [PARENT, QUIET, ADMIN, null]) {
+    await refused(who, 'select * from take_report_mails()')
+    await refused(who, 'select * from report_deliveries')
+  }
+  await as(PARENT, 'delete from parent_contacts')
+  await db.exec('delete from report_deliveries')
+  assert.deepEqual(await take(), [], 'without an address it stops')
+  await db.exec(`delete from parent_links where student_id = '${QUIET}'`)
+})
+
+test('EduNest applies only where the employer agreed, for adults who switched it on', async () => {
+  const take = () => asServer('select * from take_auto_applications()')
+  const switchOn = (adult = true) => as(QUIET, 'select set_auto_apply(true, $1)', [adult])
+  const add = async (title, more = {}) => {
+    const row = { kind: 'internship', email: 'jobs@example.com', agreed: '2026-12-01', stages: [], published: true, deadline: null, ...more }
+    return (await db.query(`insert into opportunities (kind, title, organisation, url, source_name, checked_on, published, stages, apply_email, employer_agreed_on, deadline)
+      values ($1, $2, 'Example', 'https://example.com', 'Example', '2026-12-26', $3, $4, $5, $6, $7) returning id`,
+    [row.kind, title, row.published, row.stages, row.email, row.agreed, row.deadline])).rows[0].id
+  }
+  await assert.rejects(add('An address without a yes', { agreed: null }))
+  await assert.rejects(add('A yes without an address', { email: null }))
+  await assert.rejects(add('Not an internship', { kind: 'job' }))
+
+  await db.exec(`delete from applications where student_id = '${QUIET}'; update student_cvs set headline = '' where student_id = '${QUIET}';
+    update students set class_level = 'Class 10' where id = '${QUIET}'`)
+  await assert.rejects(switchOn(), /College and Job exams/)
+  await as(QUIET, "update students set class_level = 'College'")
+  await assert.rejects(switchOn(), /profile first/)
+  await as(QUIET, "update student_cvs set headline = 'B.Sc. student'")
+  await assert.rejects(switchOn(false), /18 or older/)
+  await refused(QUIET, 'update students set auto_apply = true')
+
+  const good = await add('For a degree', { stages: ['Degree'] })
+  await add('For graduates', { stages: ['Graduate'] })
+  await add('Hidden', { published: false })
+  await add('Too late', { deadline: '2026-01-01' })
+  await add('Nobody agreed', { email: null, agreed: null })
+  assert.deepEqual(await take(), [], 'not before the student switches it on')
+  await switchOn()
+  const [first, ...rest] = await take()
+  assert.deepEqual(rest, [])
+  assert.equal(first.opportunity_id, good)
+  assert.equal(first.cv.headline, 'B.Sc. student')
+  assert.equal(first.apply_email, 'jobs@example.com')
+  assert.deepEqual(await take(), [], 'never twice, even when the student removes the application')
+
+  for (let i = 0; i < 6; i++) await add(`More ${i}`)
+  assert.equal((await take()).length, 4, 'five in one day')
+  await db.exec("update auto_applications set sent_on = sent_on - 1")
+  assert.equal((await take()).length, 2, 'the others on the next day')
+  await add('After switching off')
+  await as(QUIET, 'select set_auto_apply(false, false)')
+  assert.deepEqual(await take(), [])
+  await switchOn()
+  await as(QUIET, "update students set class_level = 'Class 10'")
+  assert.deepEqual(await take(), [], 'a school class never')
+  for (const who of [QUIET, ADMIN, null]) await refused(who, 'select * from take_auto_applications()')
+  await db.exec("delete from opportunities where organisation = 'Example'")
+})
+
 test('deleting an account removes everything about it', async () => {
   await as(ASHA, 'select delete_my_account()')
   for (const table of ['students', 'study_sessions', 'study_times', 'content_reports']) {

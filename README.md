@@ -1,8 +1,9 @@
 # EduNest
 
-A learning platform without distractions. Students take courses with videos, notes and quizzes. When a lesson opens,
-the menus go away, the clock counts real study time, and in the Android app Instagram, YouTube and other distracting
-apps stay locked until the student finishes. Parents have their own portal with a weekly report.
+A learning platform without distractions, in four areas: school subjects, career guidance, coding and spoken languages,
+and quizzes and puzzles. A student chooses how long to study. Until then the menus go away, and in the Android app
+Instagram, YouTube and other apps stay locked, and only calls from chosen numbers come through. Parents have their own
+portal with a report of each day and week.
 
 | Home | Lesson | A locked app |
 | --- | --- | --- |
@@ -12,8 +13,8 @@ EduNest is one website with three doors, and an Android app that has the same we
 
 | Door | Address | Who uses it |
 | --- | --- | --- |
-| Student portal | `/` | Courses, lessons, quizzes, study library, opportunities, progress |
-| Parent portal | `/#/parent` | Weekly report for each child the parent has approved |
+| Student portal | `/` | Lessons, quizzes and games, places, career exam and paths, colleges, scholarships, jobs, progress |
+| Parent portal | `/#/parent` | Report of today and the week for each child the parent has approved |
 | Admin website | `/#/admin` | Courses, lessons, quiz questions, links, students, problem reports |
 
 ## How it is organised
@@ -22,7 +23,7 @@ EduNest is one website with three doors, and an Android app that has the same we
 | --- | --- |
 | `web` | The website. React and TypeScript |
 | `web/src/content` | The starting courses. After a change, run `npm run content` to update the database's copy |
-| `supabase` | The database, its access rules, and the register and sign-in functions |
+| `supabase` | The database, its access rules, and the functions that run on the server |
 | `app` | The Android app: the website packed inside, plus the app lock |
 | `focus` | The rules for which apps lock and for how long. Plain Kotlin, with its own tests |
 | `testapps/fakesocial` | An empty stand-in for Instagram, used only in emulator tests |
@@ -66,5 +67,18 @@ emulators.
 4. Host `web/dist` on any web host. Addresses use `#`, so no special setup is needed.
 5. Add the first admin: create the user in the Supabase dashboard, then run
    `insert into public.profiles (id, role, full_name) values ('<user id>', 'admin', '<name>');` in the SQL editor.
+
+### Sending mail
+
+The daily report to parents and the applications by email stay silent until all of this is done:
+
+1. Make an account at [Resend](https://resend.com) and confirm your own domain there.
+2. Think of a long random key for the schedule. Then give the functions what they need:
+   `npx supabase secrets set MAIL_KEY=<Resend key> MAIL_FROM='EduNest <reports@your-domain>' SCHEDULE_KEY=<random key> SITE_URL=<website>`
+3. Give the database the same key, in the SQL editor:
+   `select vault.create_secret('https://<project>.supabase.co', 'project_url'); select vault.create_secret('<random key>', 'schedule_key');`
+
+Reports go out at 8:30 in the evening in India, with a second try at 9:00. Applications go out at 10:00 in the morning.
+To stop all mail at once, delete `schedule_key` from the Vault.
 
 `app/debug.keystore` is a public, test-only signing key. Release builds need a private key that is never committed.

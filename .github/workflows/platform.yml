@@ -35,7 +35,15 @@ jobs:
         with:
           node-version: 22
       - name: Start Supabase
+        # The mails go to a small server inside the tests. Nobody outside gets one.
         run: |
+          cat > supabase/functions/.env <<'END'
+          MAIL_URL=http://host.docker.internal:4190/
+          MAIL_KEY=only-for-this-test
+          MAIL_FROM=EduNest <reports@edunest.example>
+          SCHEDULE_KEY=also-only-for-this-test
+          SITE_URL=https://edunest.example
+          END
           npx --yes supabase@3.8.0 start --exclude studio,imgproxy,storage-api,realtime,logflare,vector,mailpit,postgres-meta
           npx --yes supabase@3.8.0 status -o env > /tmp/supabase.env
           cut -d= -f1 /tmp/supabase.env
@@ -43,6 +51,7 @@ jobs:
         working-directory: web
         run: |
           set -a; . /tmp/supabase.env; set +a
+          export MAIL_KEY=only-for-this-test SCHEDULE_KEY=also-only-for-this-test
           npm ci
           npm run build
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" npm run build -- --outDir dist-server

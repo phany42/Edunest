@@ -1541,3 +1541,17 @@ section > .links {
   gap: 6px;
   list-style: none;
 }
+.auto-apply {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.letter-shown {
+  max-width: 68ch;
+  margin: 0;
+  padding: 16px 20px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  background: #fff;
+  border-radius: 8px;
+}

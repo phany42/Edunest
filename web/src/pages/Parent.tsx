@@ -1,12 +1,14 @@
 import { useState } from "react";
+import { todayInWords } from "../../../supabase/functions/_shared/words";
 import { Nest } from "../art";
 import { count, duration, firstName } from "../format";
 import { phone } from "../phone";
 import { platform } from "../platform";
-import type { Child, DayReport, Me, Report } from "../platform/types";
+import type { Child, Me, Report } from "../platform/types";
 import { Alert, Loaded, useAction } from "../ui";
 import { useLoad } from "../useLoad";
 import { Account } from "./Account";
+import { ReportEmail } from "./ReportEmail";
 import { ReportView } from "./ReportView";
 
 const loadChildren = () => platform.children();
@@ -48,6 +50,7 @@ export function ParentPortal({ me, onSignedOut }: { me: Me; onSignedOut: () => P
                   </div>
                 )}
                 {child.report ? <ChildReport child={child} report={child.report} /> : <Approve child={child} onApproved={loaded.reload} />}
+                {children.some((c) => c.approved) && <ReportEmail />}
               </>
             );
           }}
@@ -83,13 +86,6 @@ function Approve({ child, onApproved }: { child: Child; onApproved: () => void }
       </div>
     </>
   );
-}
-
-/** Today in one sentence, for the top of the page and for sharing. */
-function todayInWords(name: string, { studiedMs, lessons }: DayReport): string {
-  const finished = lessons.length > 0 && `finished ${count(lessons.length, "lesson")}`;
-  if (studiedMs === 0) return finished ? `${name} ${finished} today` : `${name} has not studied on EduNest today`;
-  return `${name} studied for ${duration(studiedMs)} today${finished ? ` and ${finished}` : ""}`;
 }
 
 /** The week in one sentence, for the top of the page and for sharing. */

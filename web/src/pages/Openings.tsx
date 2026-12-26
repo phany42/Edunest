@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { showDate, today } from "../format";
 import { platform } from "../platform";
-import type { Opportunity } from "../platform/types";
+import type { Me, Opportunity } from "../platform/types";
 import { Alert, Loaded, Pills, useAction } from "../ui";
 import { useLoad } from "../useLoad";
+import { AutoApply, mayAutoApply } from "./AutoApply";
 import { ReportLink } from "./links";
 
 const loadOpportunities = async () => {
@@ -26,7 +27,7 @@ type Kind = (typeof kinds)[number][0];
 const kindOf = (o: Opportunity): Kind => (o.kind === "job" && o.sector === "government" ? "government" : o.kind);
 
 /** `start` is the kind to show first, from the address. */
-export function Openings({ start }: { start?: string }) {
+export function Openings({ me, start }: { me: Me; start?: string }) {
   const loaded = useLoad(loadOpportunities);
   const [kind, setKind] = useState(() => kinds.find(([name]) => name === start)?.[0] ?? "all");
   const [region, setRegion] = useState("");
@@ -52,8 +53,16 @@ export function Openings({ start }: { start?: string }) {
             if (kind === "saved") return saved.has(o.id);
             return (kind === "all" || kindOf(o) === kind) && (!o.deadline || o.deadline >= day);
           });
-          if (shown.length === 0) return <p>{kind === "saved" ? "Nothing saved yet." : "Nothing here right now."}</p>;
+          const byEmail = kind === "internship" && mayAutoApply(me) && <AutoApply me={me} openings={items} />;
+          if (shown.length === 0)
+            return (
+              <>
+                <p>{kind === "saved" ? "Nothing saved yet." : "Nothing here right now."}</p>
+                {byEmail}
+              </>
+            );
           return (
+            <>
             <ul className="links">
               {shown.map((item) => (
                 <li key={item.id}>
@@ -89,6 +98,8 @@ export function Openings({ start }: { start?: string }) {
                 </li>
               ))}
             </ul>
+            {byEmail}
+            </>
           );
         }}
       </Loaded>

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { newGovernmentJobs } from "../src/career/jobs";
-import { letterFor } from "../src/career/letter";
+import { letterFor } from "../../supabase/functions/_shared/letter";
 import { examSubjects, suggest } from "../src/career/suggest";
 import { careerExam } from "../src/content/careerExam";
 import type { Opportunity } from "../src/platform/types";

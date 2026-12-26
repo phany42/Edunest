@@ -40,6 +40,8 @@ export type Opportunity = {
   region: string;
   sector: "government" | "private" | null;
   stages: string[];
+  apply_email: string | null;
+  employer_agreed_on: string | null;
   published_on: string;
 };
 

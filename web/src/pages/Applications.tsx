@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { letterFor } from "../career/letter";
+import { letterFor } from "../../../supabase/functions/_shared/letter";
 import { showDate } from "../format";
 import { platform } from "../platform";
 import type { ApplicationStatus, Cv, Me, Opportunity } from "../platform/types";
@@ -12,7 +12,7 @@ const loadForApplying = async () => {
   return { items, cv };
 };
 
-/** A letter for one opening, then the official site. EduNest sends nothing by itself. */
+/** A letter for one opening, then the official site. This page sends nothing by itself. */
 export function Apply({ me, id }: { me: Me; id: string }) {
   const loaded = useLoad(loadForApplying);
   return (
@@ -166,7 +166,7 @@ export function Applications() {
             </p>
           ) : (
             <ul className="links">
-              {applications.map(({ opportunityId, status, on }) => {
+              {applications.map(({ opportunityId, status, on, sentByEduNest }) => {
                 const opening = items.find((o) => o.id === opportunityId);
                 return (
                   <li key={opportunityId}>
@@ -174,6 +174,7 @@ export function Applications() {
                     {opening && <p>{opening.organisation}</p>}
                     <p>
                       Applied on <time dateTime={on}>{showDate(on)}</time>
+                      {sentByEduNest && ". EduNest sent it by email"}
                     </p>
                     <label>
                       Status

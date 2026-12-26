@@ -112,6 +112,13 @@ export const opportunityEditor: Editor = {
       { name: "stages", label: "For whom", help: "School, Diploma, Degree or Graduate, with commas between. Empty for everyone.", type: "list" },
       { name: "published_on", label: "Published on", help: "The day it came out. New government jobs show in the daily popup.", type: "date", required: true },
       { name: "location", label: "Location" },
+      {
+        name: "apply_email",
+        label: "Employer's email for applications",
+        help: "Only when the employer agreed in writing that EduNest may send students' applications here",
+        when: (v) => v.kind === "internship",
+      },
+      { name: "employer_agreed_on", label: "Employer agreed on", type: "date", required: true, when: (v) => v.kind === "internship" && v.apply_email !== "" },
       { name: "fee", label: "Fee", help: "Only list opportunities that are free, or say the exact official fee" },
       ...source,
       published,

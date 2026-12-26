@@ -32,16 +32,23 @@ type Student = {
   career: CareerResult | null;
   cv: Cv | null;
   applications: Application[];
+  autoApply: boolean;
 };
-type Store = { students: Student[]; signedIn: { role: "student" | "parent"; id: string } | null };
+type Store = {
+  students: Student[];
+  /** By the parent's number. */
+  reportEmails: Record<string, string>;
+  signedIn: { role: "student" | "parent"; id: string } | null;
+};
 
 const KEY = "edunest.practice.v1";
 const lessons = content.flatMap((course) => course.lessons.map((lesson) => ({ ...lesson, course })));
 
 function read(): Store {
   const saved = localStorage.getItem(KEY);
-  if (!saved) return { students: [], signedIn: null };
+  if (!saved) return { students: [], reportEmails: {}, signedIn: null };
   const store: Store = JSON.parse(saved);
+  store.reportEmails ??= {};
   // Whoever used an earlier version of EduNest has none yet.
   for (const student of store.students) {
     student.studyTimes ??= [];
@@ -50,6 +57,7 @@ function read(): Store {
     student.career ??= null;
     student.cv ??= null;
     student.applications ??= [];
+    student.autoApply ??= false;
   }
   return store;
 }
@@ -157,6 +165,7 @@ function sampleStudent(): Student {
     career: null,
     cv: null,
     applications: [],
+    autoApply: false,
   };
   for (const { lesson, score, total, at } of sample.attempts) {
     for (let i = 0; i < total; i++) remember(sample, `${lesson}:${i}`, i < score, at);
@@ -229,6 +238,7 @@ export function practicePlatform(): PracticePlatform {
         career: null,
         cv: null,
         applications: [],
+        autoApply: false,
       };
       store.students.push(made);
       store.signedIn = { role: "student", id: made.id };
@@ -360,6 +370,17 @@ export function practicePlatform(): PracticePlatform {
       write(store);
     },
 
+    async reportEmail() {
+      const { reportEmails, signedIn } = read();
+      return reportEmails[signedIn!.id] ?? null;
+    },
+    async setReportEmail(email) {
+      const store = read();
+      if (email) store.reportEmails[store.signedIn!.id] = email;
+      else delete store.reportEmails[store.signedIn!.id];
+      write(store);
+    },
+
     library: async () => library,
     colleges: async () => colleges,
     opportunities: async () => opportunities,
@@ -380,6 +401,13 @@ export function practicePlatform(): PracticePlatform {
         s.applications = s.applications.filter((a) => a.opportunityId !== opportunityId);
         if (status) s.applications.push({ opportunityId, status, on });
       });
+    },
+    async autoApply() {
+      const { autoApply: on, email } = student(read());
+      return { on, email };
+    },
+    async setAutoApply(on) {
+      change((s) => (s.autoApply = on));
     },
     async reportLink() {},
   };

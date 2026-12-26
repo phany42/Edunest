@@ -117,6 +117,8 @@ export type LibraryLink = {
   checkedOn: string;
 };
 export type Opportunity = {
+  /** The day the employer agreed that EduNest may apply by email. */
+  agreedOn?: string | null;
   id: string;
   kind: "job" | "internship" | "scholarship";
   title: string;
@@ -137,7 +139,7 @@ export type Opportunity = {
 export type Cv = { headline: string; education: string; skills: string; projects: string; about: string };
 export type ApplicationStatus = "applied" | "interview" | "selected" | "closed";
 /** `on` is the day it was sent. */
-export type Application = { opportunityId: string; status: ApplicationStatus; on: string };
+export type Application = { opportunityId: string; status: ApplicationStatus; on: string; sentByEduNest?: boolean };
 export type College = {
   id: string;
   name: string;
@@ -199,6 +201,9 @@ export interface Platform {
 
   children(): Promise<Child[]>;
   approveChild(id: string): Promise<void>;
+  /** Where the daily report goes, or null when the parent does not want it by email. */
+  reportEmail(): Promise<string | null>;
+  setReportEmail(email: string | null): Promise<void>;
 
   library(): Promise<LibraryLink[]>;
   colleges(): Promise<College[]>;
@@ -212,6 +217,10 @@ export interface Platform {
   applications(): Promise<Application[]>;
   /** Null removes it. */
   setApplication(opportunityId: string, status: ApplicationStatus | null): Promise<void>;
+  /** Whether EduNest applies for internships by email, and the address employers answer to. */
+  autoApply(): Promise<{ on: boolean; email: string }>;
+  /** Switching it on also says that the student is 18 or older. */
+  setAutoApply(on: boolean): Promise<void>;
   reportLink(kind: "library" | "opportunity", id: string, reason: string): Promise<void>;
 }
 

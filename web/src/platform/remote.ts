@@ -277,6 +277,16 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
       await ask(client.rpc("approve_child", { child: id }));
     },
 
+    async reportEmail() {
+      const found = await ask<{ email: string } | null>(client.from("parent_contacts").select("email").maybeSingle());
+      return found?.email ?? null;
+    },
+    async setReportEmail(email) {
+      const parent_id = (await user()).id;
+      const table = client.from("parent_contacts");
+      await ask(email ? table.upsert({ parent_id, email }) : table.delete().eq("parent_id", parent_id));
+    },
+
     async library() {
       type Row = Omit<LibraryLink, "subject"> & { subject: { name: string } | null };
       const found = await ask<Row[]>(
@@ -301,7 +311,7 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
       ask<Opportunity[]>(
         client
           .from("opportunities")
-          .select("id, kind, title, organisation, eligibility, fee, deadline, url, checkedOn:checked_on, region, sector, stages, publishedOn:published_on")
+          .select("id, kind, title, organisation, eligibility, fee, deadline, url, checkedOn:checked_on, region, sector, stages, publishedOn:published_on, agreedOn:employer_agreed_on")
           .eq("published", true)
           .order("deadline", { nullsFirst: false })
           .order("title"),
@@ -321,12 +331,20 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
     },
     applications: () =>
       ask<Application[]>(
-        client.from("applications").select("opportunityId:opportunity_id, status, on:applied_on").order("applied_on", { ascending: false }),
+        client.from("applications").select("opportunityId:opportunity_id, status, on:applied_on, sentByEduNest:sent_by_edunest").order("applied_on", { ascending: false }),
       ),
     async setApplication(opportunityId, status) {
       const row = { student_id: (await user()).id, opportunity_id: opportunityId };
       const table = client.from("applications");
       await ask(status ? table.upsert({ ...row, status }) : table.delete().match(row));
+    },
+    async autoApply() {
+      const { id, email = "" } = await user();
+      const { auto_apply } = await ask<{ auto_apply: boolean }>(client.from("students").select("auto_apply").eq("id", id).single());
+      return { on: auto_apply, email };
+    },
+    async setAutoApply(on) {
+      await ask(client.rpc("set_auto_apply", { switch_on: on, i_am_18: on }));
     },
     async reportLink(kind, id, reason) {
       await ask(client.from("content_reports").insert({ [kind === "library" ? "resource_id" : "opportunity_id"]: id, reason }));
