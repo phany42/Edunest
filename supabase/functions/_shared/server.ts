@@ -44,21 +44,32 @@ export const refuse = (message: string, status = 400) => Response.json({ message
 /** Runs a POST handler that takes JSON, and hides internal errors from the caller. */
 export function serve(handler: (body: Record<string, unknown>, request: Request) => Promise<Response>) {
   Deno.serve(async (request) => {
-    if (request.method !== 'POST') return refuse('Use POST', 405)
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return refuse('The request was not valid JSON')
-    }
-    if (typeof body !== 'object' || body === null) return refuse('The request was not valid JSON')
-    try {
-      return await handler(body as Record<string, unknown>, request)
-    } catch (error) {
-      console.error(error)
-      return refuse('Something went wrong on our side. Try again in a few minutes.', 500)
-    }
+    // The website and the app call from other addresses. No cookies are used, so any origin may ask.
+    const response = request.method === 'OPTIONS' ? new Response(null, { status: 204 }) : await answer(handler, request)
+    response.headers.set('Access-Control-Allow-Origin', '*')
+    response.headers.set('Access-Control-Allow-Headers', 'authorization, apikey, content-type, x-client-info')
+    return response
   })
+}
+
+async function answer(
+  handler: (body: Record<string, unknown>, request: Request) => Promise<Response>,
+  request: Request,
+): Promise<Response> {
+  if (request.method !== 'POST') return refuse('Use POST', 405)
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return refuse('The request was not valid JSON')
+  }
+  if (typeof body !== 'object' || body === null) return refuse('The request was not valid JSON')
+  try {
+    return await handler(body as Record<string, unknown>, request)
+  } catch (error) {
+    console.error(error)
+    return refuse('Something went wrong on our side. Try again in a few minutes.', 500)
+  }
 }
 
 export const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')

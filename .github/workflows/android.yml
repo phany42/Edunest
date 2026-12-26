@@ -22,6 +22,9 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
       - name: Build and check
         run: ./gradlew :focus:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :testapps:fakesocial:assembleDebug
       - uses: actions/upload-artifact@v5

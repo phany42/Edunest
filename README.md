@@ -1,52 +1,66 @@
 # EduNest
 
-An Android study app that keeps a student's phone free of distractions. During a study session, Instagram and other
-social apps are locked, notifications are silent, and YouTube stays open. Students also get a study library, jobs,
-internships and scholarships, and a progress report. Parents sign in with their mobile number and see progress only.
+A learning platform without distractions. Students take courses with videos, notes and quizzes. When a lesson opens,
+the menus go away, the clock counts real study time, and in the Android app Instagram, YouTube and other distracting
+apps stay locked until the student finishes. Parents have their own portal with a weekly report.
 
-| Choose what to study | Study session | A locked app |
+EduNest is one website with three doors, and an Android app that has the same website inside it:
+
+| Door | Address | Who uses it |
 | --- | --- | --- |
-| ![Home screen](docs/screenshots/home.png) | ![Session with time left](docs/screenshots/session.png) | ![Lock screen](docs/screenshots/locked.png) |
+| Student portal | `/` | Courses, lessons, quizzes, study library, opportunities, progress |
+| Parent portal | `/#/parent` | Weekly report for each child the parent has approved |
+| Admin website | `/#/admin` | Courses, lessons, quiz questions, links, students, problem reports |
 
 ## How it is organised
 
 | Folder | What it holds |
 | --- | --- |
-| `app` | The Android app |
-| `focus` | The rules for sessions and for which apps lock. Plain Kotlin, with its own tests |
-| `backend` | How the app talks to the server. Plain Kotlin, tested against a real Supabase |
-| `supabase` | The database, its access rules, starting content, and the register and sign-in functions |
-| `admin` | The website where admins manage content, students and problem reports |
+| `web` | The website. React and TypeScript |
+| `web/src/content` | The starting courses. After a change, run `npm run content` to update the database's copy |
+| `supabase` | The database, its access rules, and the register and sign-in functions |
+| `app` | The Android app: the website packed inside, plus the app lock |
+| `focus` | The rules for which apps lock and for how long. Plain Kotlin, with its own tests |
 | `testapps/fakesocial` | An empty stand-in for Instagram, used only in emulator tests |
 
 There are two ways of locking apps, behind the same screens:
 
 - **Student's own phone** (`OverlayAppLock`): EduNest notices when a locked app opens and covers it. The student can
-  switch this off in Settings, and the session is then recorded as interrupted.
+  switch this off in Settings, and the lesson then asks for it again.
 - **School-managed phone** (`ManagedAppLock`): Android suspends the apps. This needs EduNest to be the device owner.
+
+A lock never lasts longer than 3 hours, and it ends when the phone restarts.
+
+## Practice version
+
+Without a server, EduNest runs as a practice version. Everything works except the admin website, and all of it stays in
+that one browser or phone. The parent code is always `123456`.
+
+```sh
+cd web
+npm ci
+npm run dev
+```
 
 ## Build and test
 
-Open the folder in Android Studio, or run:
-
 ```sh
-./gradlew :focus:test :app:assembleDebug
+cd web && npm run build && npx playwright test     # the website
+cd supabase/tests && npm ci && npm test            # who may read and change what
+./gradlew :focus:test :app:assembleDebug           # the Android app, needs Node.js 22 for the website inside it
 ```
 
-The app is saved to `app/build/outputs/apk/debug/app-debug.apk`. Every push is also built on GitHub, where the lock is
-tested on emulators with `scripts/emulator-test.sh`.
-
-Accounts and online content are tested against a Supabase that GitHub starts for each run and then throws away.
+Every push runs all of this on GitHub. It also tests the website against a temporary Supabase, and the lock on Android
+emulators.
 
 ## Going live
 
-The app works without a server, but then it has no accounts or online content. To switch them on:
-
 1. Create a Supabase project, then run `npx supabase link`, `npx supabase db push` and `npx supabase functions deploy`.
-   Do not push `config.jsonc` to it as it is, because that file holds fixed OTP codes for tests.
+   Do not push `config.jsonc` to it as it is, because that file holds fixed SMS codes for tests.
 2. In the project's Auth settings, turn on phone sign-in with a real SMS provider. India requires DLT registration.
-3. Put the project's address and publishable key in `gradle.properties`, and in `admin/.env.local` for the website.
-4. Add the first admin: create the user in the Supabase dashboard, then run
+3. Put the project's address and publishable key in `web/.env.local` for the website and `gradle.properties` for the app.
+4. Host `web/dist` on any web host. Addresses use `#`, so no special setup is needed.
+5. Add the first admin: create the user in the Supabase dashboard, then run
    `insert into public.profiles (id, role, full_name) values ('<user id>', 'admin', '<name>');` in the SQL editor.
 
 `app/debug.keystore` is a public, test-only signing key. Release builds need a private key that is never committed.

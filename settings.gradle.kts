@@ -18,5 +18,4 @@ rootProject.name = "EduNest"
 
 include(":app")
 include(":focus")
-include(":backend")
 include(":testapps:fakesocial")

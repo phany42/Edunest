@@ -18,7 +18,7 @@ class ManagedAppLock(private val context: Context) : AppLock {
 
     override fun start(session: FocusSession) = setSuspended(session, true)
 
-    override fun check(session: FocusSession, remainingMs: Long) = Unit
+    override fun check(session: FocusSession) = Unit
 
     override fun stop(session: FocusSession) = setSuspended(session, false)
 

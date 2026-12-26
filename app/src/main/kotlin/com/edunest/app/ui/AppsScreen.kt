@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -39,17 +38,15 @@ fun AppsScreen(choices: Map<String, Boolean>, onChoose: (InstalledApp, Boolean) 
     // Locked apps are listed first. The order is fixed on opening, so rows do not jump when switched.
     val apps = remember {
         InstalledApps.list(context)
-            .filterNot { LockRules.isNeverLocked(it.packageName, essentials) }
-            .sortedByDescending { LockRules.isSociallyLocked(it, essentials, choices) }
+            .filterNot { it.packageName in essentials }
+            .sortedByDescending { LockRules.isLocked(it, essentials, choices) }
     }
 
     Surface(color = MaterialTheme.colorScheme.background) {
-        LazyColumn(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {
             item {
                 Column(Modifier.padding(bottom = 16.dp)) {
-                    TextButton(onClick = onBack) {
-                        Text(stringResource(R.string.back), style = MaterialTheme.typography.labelLarge)
-                    }
+                    BackButton(onBack)
                     Text(stringResource(R.string.apps_title), style = MaterialTheme.typography.headlineLarge)
                     Text(
                         stringResource(R.string.apps_body),
@@ -59,7 +56,7 @@ fun AppsScreen(choices: Map<String, Boolean>, onChoose: (InstalledApp, Boolean) 
                 }
             }
             items(apps, key = { it.packageName }) { app ->
-                AppRow(app, LockRules.isSociallyLocked(app, essentials, choices)) { onChoose(app, it) }
+                AppRow(app, LockRules.isLocked(app, essentials, choices)) { onChoose(app, it) }
             }
         }
     }

@@ -25,12 +25,12 @@ class OverlayAppLock(private val context: Context) : AppLock {
         checkedUntil = System.currentTimeMillis() - LOOK_BACK_MS
     }
 
-    override fun check(session: FocusSession, remainingMs: Long) {
+    override fun check(session: FocusSession) {
         updateInFront()
         val app = inFront
         when {
             app != null && app in session.lockedApps -> {
-                if (screen.showFor(app, remainingMs)) {
+                if (screen.showFor(app)) {
                     // Sends the locked app to the background, which also stops its sound and video.
                     openHomeBehindLock()
                 }
@@ -38,7 +38,6 @@ class OverlayAppLock(private val context: Context) : AppLock {
             // The lock screen stays up over the home screen until the student dismisses it, but gives way
             // to anything else, such as an incoming call.
             app != null && app !in homeScreens -> screen.hide()
-            else -> screen.update(remainingMs)
         }
     }
 

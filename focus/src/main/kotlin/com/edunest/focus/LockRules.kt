@@ -8,10 +8,12 @@ data class InstalledApp(
 )
 
 object LockRules {
-    val YOUTUBE = setOf("com.google.android.youtube", "com.google.android.apps.youtube.kids")
-
-    /** Social apps that do not always declare the "social" category. */
-    val KNOWN_SOCIAL = setOf(
+    /**
+     * Apps that do not always declare the "social" category. The YouTube app is here because lesson videos play inside
+     * EduNest, where there are no suggested videos.
+     */
+    val KNOWN_DISTRACTIONS = setOf(
+        "com.google.android.youtube",
         "com.instagram.android",
         "com.instagram.barcelona",
         "com.facebook.katana",
@@ -34,27 +36,16 @@ object LockRules {
         "com.eterno.shortvideos",
     )
 
-    /** Whether [app] is locked at the social-and-games level. [choices] holds what the student switched by hand. */
-    fun isSociallyLocked(app: InstalledApp, essentials: Set<String>, choices: Map<String, Boolean>): Boolean {
-        if (isNeverLocked(app.packageName, essentials)) return false
-        return choices[app.packageName] ?: (app.isSocialOrGame || app.packageName in KNOWN_SOCIAL)
+    /** Whether [app] is locked during lessons. [choices] holds what the student switched by hand. */
+    fun isLocked(app: InstalledApp, essentials: Set<String>, choices: Map<String, Boolean>): Boolean {
+        if (app.packageName in essentials) return false
+        return choices[app.packageName] ?: (app.isSocialOrGame || app.packageName in KNOWN_DISTRACTIONS)
     }
 
-    /** The apps to lock for a whole session. Phone, Settings, home screen, EduNest and YouTube are never included. */
+    /** The apps to lock for a whole lesson. Phone, Settings, the home screen and EduNest are never included. */
     fun appsToLock(
-        level: LockLevel,
         installed: List<InstalledApp>,
         essentials: Set<String>,
         choices: Map<String, Boolean>,
-    ): Set<String> = installed
-        .filter {
-            when (level) {
-                LockLevel.SOCIAL_AND_GAMES -> isSociallyLocked(it, essentials, choices)
-                LockLevel.EVERYTHING_ELSE -> !isNeverLocked(it.packageName, essentials)
-            }
-        }
-        .mapTo(mutableSetOf()) { it.packageName }
-
-    fun isNeverLocked(packageName: String, essentials: Set<String>) =
-        packageName in essentials || packageName in YOUTUBE
+    ): Set<String> = installed.filter { isLocked(it, essentials, choices) }.mapTo(mutableSetOf()) { it.packageName }
 }

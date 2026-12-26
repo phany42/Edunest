@@ -1,0 +1,156 @@
+package com.edunest.app.web
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Bitmap
+import android.net.Uri
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewClientCompat
+import com.edunest.app.R
+import com.edunest.app.focus.FocusController
+import com.edunest.app.focus.Permissions
+
+/** What the pages may ask the phone to do. The other side of this is web/src/phone.ts. */
+interface PhoneScreens {
+    fun openLockSetup()
+
+    fun chooseApps()
+}
+
+/**
+ * The EduNest website, which is packed inside the app and so opens without a download. Lessons, quizzes and reports
+ * are the same pages as on a computer. This class adds what only an app can do.
+ */
+@SuppressLint("SetJavaScriptEnabled", "ViewConstructor") // The pages are our own, and are made in code only.
+class SiteView(
+    private val activity: Activity,
+    private val focus: FocusController,
+    private val screens: PhoneScreens,
+) : WebView(activity) {
+    private val fullScreen = FullScreenVideo(activity)
+
+    init {
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.allowFileAccess = false
+        settings.allowContentAccess = false
+        setBackgroundColor(activity.getColor(R.color.mist))
+        webViewClient = Pages()
+        webChromeClient = fullScreen
+        // Frames from other sites, such as the video player, can see this object too. It can only lock and unlock
+        // the student's own apps, open two EduNest screens and offer text to share. It returns nothing about the student.
+        addJavascriptInterface(Bridge(), "EduNestPhone")
+        loadUrl(HOME)
+    }
+
+    /** Returns false when there is no earlier page. */
+    fun back(): Boolean = when {
+        fullScreen.isOpen -> true.also { fullScreen.onHideCustomView() }
+        canGoBack() -> true.also { goBack() }
+        else -> false
+    }
+
+    /** Lets the open page notice that a permission changed. */
+    fun tellPageAboutPhone() = evaluateJavascript("dispatchEvent(new Event('phonechange'))", null)
+
+    private inner class Bridge {
+        // Android calls these on its own thread.
+        @JavascriptInterface
+        fun canLock(): Boolean = Permissions.canLock(activity)
+
+        @JavascriptInterface
+        fun openLockSetup() = activity.runOnUiThread(screens::openLockSetup)
+
+        @JavascriptInterface
+        fun chooseApps() = activity.runOnUiThread(screens::chooseApps)
+
+        @JavascriptInterface
+        fun share(text: String) = activity.runOnUiThread {
+            val message = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            activity.startActivity(Intent.createChooser(message, null))
+        }
+
+        @JavascriptInterface
+        fun startLearning(subject: String) = activity.runOnUiThread { focus.start(subject.take(40)) }
+
+        @JavascriptInterface
+        fun stopLearning() = activity.runOnUiThread(focus::stop)
+    }
+
+    private inner class Pages : WebViewClientCompat() {
+        private val files = WebViewAssetLoader.Builder()
+            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(activity))
+            .build()
+
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+            files.shouldInterceptRequest(request.url)
+
+        /** A freshly loaded page has no lesson open yet, so a lock left over from before must not stay. */
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = focus.stop()
+
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (!request.isForMainFrame || request.url.host == WebViewAssetLoader.DEFAULT_DOMAIN) return false
+            // During a lesson nothing leads out of it, such as the player's "Watch on YouTube" link.
+            if (focus.state.value.session == null) openOutside(request.url)
+            return true
+        }
+
+        private fun openOutside(url: Uri) {
+            if (url.scheme != "https" && url.scheme != "http") return
+            try {
+                activity.startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(activity, R.string.no_browser, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private companion object {
+        const val HOME = "https://${WebViewAssetLoader.DEFAULT_DOMAIN}/site/index.html"
+    }
+}
+
+/** Shows a video over the whole screen, sideways, when the student taps the player's full screen button. */
+private class FullScreenVideo(private val activity: Activity) : WebChromeClient() {
+    private var video: View? = null
+    private var onClosed: CustomViewCallback? = null
+    val isOpen get() = video != null
+
+    override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+        if (isOpen) return callback.onCustomViewHidden()
+        video = view
+        onClosed = callback
+        val whole = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        (activity.window.decorView as ViewGroup).addView(view, whole)
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        bars().systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars().hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun onHideCustomView() {
+        val view = video ?: return
+        video = null
+        (activity.window.decorView as ViewGroup).removeView(view)
+        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        bars().show(WindowInsetsCompat.Type.systemBars())
+        onClosed?.onCustomViewHidden()
+        onClosed = null
+    }
+
+    private fun bars() = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+}

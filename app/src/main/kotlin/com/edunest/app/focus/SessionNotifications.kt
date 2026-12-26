@@ -9,8 +9,6 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.edunest.app.MainActivity
 import com.edunest.app.R
-import com.edunest.focus.FinishedSession
-import com.edunest.focus.Outcome
 
 class SessionNotifications(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
@@ -25,38 +23,28 @@ class SessionNotifications(private val context: Context) {
         )
         manager.createNotificationChannel(
             NotificationChannel(
-                CHANNEL_FINISHED,
-                context.getString(R.string.channel_finished),
+                CHANNEL_TURNED_OFF,
+                context.getString(R.string.channel_off),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
         )
     }
 
-    fun running(subject: String, remainingMs: Long): Notification = base(CHANNEL_RUNNING)
+    fun running(subject: String): Notification = base(CHANNEL_RUNNING)
         .setContentTitle(context.getString(R.string.notification_title, subject))
+        .setContentText(context.getString(R.string.notification_body))
         .setOngoing(true)
-        .setUsesChronometer(true)
-        .setChronometerCountDown(true)
-        .setWhen(System.currentTimeMillis() + remainingMs)
         .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         .build()
 
-    fun showFinished(session: FinishedSession) {
-        val (title, body) = when (session.outcome) {
-            Outcome.ENDED_EARLY -> return
-            Outcome.COMPLETED -> context.getString(R.string.notification_done_title) to context.getString(
-                R.string.notification_done_body,
-                session.subject,
-                formatStudied(context, session.studiedMs),
-            )
-            Outcome.INTERRUPTED -> context.getString(R.string.notification_interrupted_title) to
-                context.getString(R.string.notification_interrupted_body, session.subject)
-        }
-        manager.notify(
-            FINISHED_ID,
-            base(CHANNEL_FINISHED).setContentTitle(title).setContentText(body).setAutoCancel(true).build(),
-        )
-    }
+    fun showLockTurnedOff() = manager.notify(
+        TURNED_OFF_ID,
+        base(CHANNEL_TURNED_OFF)
+            .setContentTitle(context.getString(R.string.notification_off_title))
+            .setContentText(context.getString(R.string.notification_off_body))
+            .setAutoCancel(true)
+            .build(),
+    )
 
     private fun base(channel: String) = NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notification)
@@ -72,8 +60,8 @@ class SessionNotifications(private val context: Context) {
 
     companion object {
         const val RUNNING_ID = 1
-        private const val FINISHED_ID = 2
+        private const val TURNED_OFF_ID = 2
         private const val CHANNEL_RUNNING = "session"
-        private const val CHANNEL_FINISHED = "finished"
+        private const val CHANNEL_TURNED_OFF = "turned-off"
     }
 }

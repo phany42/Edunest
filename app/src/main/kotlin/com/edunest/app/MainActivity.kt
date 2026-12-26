@@ -1,110 +1,119 @@
 package com.edunest.app
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.edunest.app.account.Account
-import com.edunest.app.focus.FocusController
-import com.edunest.app.focus.FocusState
-import com.edunest.app.focus.Permissions
-import com.edunest.app.ui.AccountScreens
+import androidx.webkit.WebViewCompat
 import com.edunest.app.ui.AppsScreen
 import com.edunest.app.ui.EduNestTheme
-import com.edunest.app.ui.HomeScreen
-import com.edunest.app.ui.ParentScreen
-import com.edunest.app.ui.SessionLibrary
-import com.edunest.app.ui.SessionScreen
+import com.edunest.app.ui.Mist
 import com.edunest.app.ui.SetupScreen
-import com.edunest.app.ui.StatusBarIcons
-import com.edunest.app.ui.StudentTabs
-import com.edunest.backend.Role
-import com.edunest.focus.LockRules
+import com.edunest.app.ui.UpdateScreen
+import com.edunest.app.web.PhoneScreens
+import com.edunest.app.web.SiteView
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), PhoneScreens {
+    private enum class Screen { SITE, SETUP, APPS }
+
+    private val focus get() = (application as EduNestApp).focus
+    private var site: SiteView? = null
+    private var screen by mutableStateOf(Screen.SITE)
+
     /** Goes up each time the student comes back, so permissions are read again after a visit to Settings. */
     private var visits by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        val dark = android.graphics.Color.TRANSPARENT
+        enableEdgeToEdge(SystemBarStyle.light(dark, dark), SystemBarStyle.light(dark, dark))
         super.onCreate(savedInstanceState)
-        setContent { EduNestTheme { EduNest(application as EduNestApp, visits) } }
+        if (browserVersion() < OLDEST_BROWSER) {
+            setContent { EduNestTheme { UpdateScreen(onUpdate = ::updateBrowser) } }
+            return
+        }
+        val site = SiteView(this, focus, this).also { this.site = it }
+        setContent {
+            EduNestTheme {
+                Box(Modifier.fillMaxSize().background(Mist)) {
+                    AndroidView({ site }, Modifier.fillMaxSize().safeDrawingPadding())
+                    when (screen) {
+                        Screen.SITE -> Unit
+                        Screen.SETUP -> SetupScreen(visits, onContinue = ::closeScreen, onBack = ::closeScreen)
+                        Screen.APPS -> {
+                            val state by focus.state.collectAsStateWithLifecycle()
+                            AppsScreen(state.choices, onChoose = focus::choose, onBack = ::closeScreen)
+                        }
+                    }
+                }
+                BackHandler {
+                    if (screen != Screen.SITE) closeScreen() else if (!site.back()) moveTaskToBack(true)
+                }
+            }
+        }
     }
 
-    override fun onResume() {
-        super.onResume()
-        (application as EduNestApp).focus.onAppOpened()
+    override fun onStart() {
+        super.onStart()
+        site?.onResume()
+        if (screen == Screen.SITE) site?.tellPageAboutPhone()
         visits++
     }
-}
 
-@Composable
-private fun EduNest(app: EduNestApp, visits: Int) {
-    val context = LocalContext.current
-    val state by app.focus.state.collectAsStateWithLifecycle()
-    val me by app.account.me.collectAsStateWithLifecycle()
-    var skippedSignIn by rememberSaveable { mutableStateOf(false) }
-    var libraryOpen by rememberSaveable { mutableStateOf(false) }
+    /** The page then sees that it is hidden, stops the clock and the video, and counts that the lesson was left. */
+    override fun onStop() {
+        site?.onPause()
+        super.onStop()
+    }
 
-    val session = state.session
-    val person = me
-    val signingIn = Account.isConnected && person == null && !skippedSignIn
-    if (session != null || !signingIn) StatusBarIcons(onDarkScreen = session != null && !libraryOpen)
-    LaunchedEffect(visits) { app.account.uploadSessions(app.focus) }
+    override fun onDestroy() {
+        site?.destroy()
+        focus.stop()
+        super.onDestroy()
+    }
 
-    when {
-        session != null && libraryOpen -> SessionLibrary(app.account, onBack = { libraryOpen = false })
-        session != null -> SessionScreen(
-            session = session,
-            remainingMs = state.remainingMs,
-            onOpenYouTube = LockRules.YOUTUBE.firstNotNullOfOrNull(context.packageManager::getLaunchIntentForPackage)
-                ?.let { intent -> { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
-            onOpenLibrary = if (person == null) null else ({ libraryOpen = true }),
-            onEnd = app.focus::endEarly,
-        )
-        signingIn -> AccountScreens(app.account, onSkip = { skippedSignIn = true }, onSignedIn = { skippedSignIn = false })
-        person != null && person.role != Role.STUDENT -> ParentScreen(app.account, person)
-        else -> StudentTabs(app.account, person, onSignIn = { skippedSignIn = false }) {
-            StudyTab(app.focus, state, visits)
+    override fun openLockSetup() {
+        screen = Screen.SETUP
+    }
+
+    override fun chooseApps() {
+        screen = Screen.APPS
+    }
+
+    private fun closeScreen() {
+        screen = Screen.SITE
+        site?.tellPageAboutPhone()
+    }
+
+    private fun browserVersion(): Int = WebViewCompat.getCurrentWebViewPackage(this)
+        ?.versionName?.substringBefore('.')?.toIntOrNull() ?: 0
+
+    private fun updateBrowser() {
+        val app = WebViewCompat.getCurrentWebViewPackage(this)?.packageName ?: "com.google.android.webview"
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$app".toUri()))
+        } catch (_: ActivityNotFoundException) {
+            // Nothing on this phone can open the store. The screen already says what to update.
         }
     }
-}
 
-@Composable
-private fun StudyTab(focus: FocusController, state: FocusState, visits: Int) {
-    val context = LocalContext.current
-    var choosingApps by rememberSaveable { mutableStateOf(false) }
-    var setupDone by rememberSaveable { mutableStateOf(Permissions.canLock(context)) }
-
-    // A permission can be turned off in Settings at any time, which brings the setup screen back.
-    LaunchedEffect(visits) { if (!Permissions.canLock(context)) setupDone = false }
-
-    when {
-        !setupDone -> SetupScreen(visits = visits, onContinue = { setupDone = true })
-        choosingApps -> {
-            BackHandler { choosingApps = false }
-            AppsScreen(
-                choices = state.choices,
-                onChoose = focus::choose,
-                onBack = { choosingApps = false },
-            )
-        }
-        else -> HomeScreen(
-            history = state.history,
-            choices = state.choices,
-            onChooseApps = { choosingApps = true },
-            onStart = focus::start,
-        )
+    private companion object {
+        /** The same version that web/vite.config.ts builds for. */
+        const val OLDEST_BROWSER = 100
     }
 }

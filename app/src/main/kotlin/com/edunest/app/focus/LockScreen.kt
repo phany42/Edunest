@@ -26,32 +26,22 @@ class LockScreen(
 ) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private var root: LinearLayout? = null
-    private var timeLeft: TextView? = null
     private var shownFor: String? = null
 
     /** Returns true when the lock screen has just appeared for [packageName]. */
-    fun showFor(packageName: String, remainingMs: Long): Boolean {
-        if (shownFor == packageName) {
-            update(remainingMs)
-            return false
-        }
+    fun showFor(packageName: String): Boolean {
+        if (shownFor == packageName) return false
         hide()
         val view = build(labelOf(packageName))
         windows.addView(view, layoutParams())
         root = view
         shownFor = packageName
-        update(remainingMs)
         return true
-    }
-
-    fun update(remainingMs: Long) {
-        timeLeft?.text = context.getString(R.string.lock_left, formatClock(remainingMs))
     }
 
     fun hide() {
         root?.let { windows.removeView(it) }
         root = null
-        timeLeft = null
         shownFor = null
     }
 
@@ -111,12 +101,14 @@ class LockScreen(
                 setTextColor(white)
             },
         )
-        timeLeft = TextView(context).apply {
-            typeface = regular
-            textSize = 20f
-            setTextColor(white)
-        }
-        view.addView(timeLeft)
+        view.addView(
+            TextView(context).apply {
+                setText(R.string.lock_body)
+                typeface = regular
+                textSize = 20f
+                setTextColor(white)
+            },
+        )
         view.addView(
             button(R.string.lock_back, filled = true, onClick = onBackToStudy).apply { typeface = bold },
             buttonParams(topMargin = 40),

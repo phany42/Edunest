@@ -150,6 +150,49 @@ test('attempts are limited', async () => {
   assert.deepEqual([await tryOnce(), await tryOnce(), await tryOnce()], [true, true, false])
 })
 
+test('students see lessons and questions but never the answers before a try', async () => {
+  const [lesson] = await as(RAVI, "select id from lessons where course_id = 'maths-10-quadratics' order by position limit 1")
+  assert.equal((await as(RAVI, 'select * from questions')).length, 0)
+  const questions = await as(RAVI, 'select * from lesson_questions($1)', [lesson.id])
+  assert.equal(questions.length, 3)
+  assert.deepEqual(Object.keys(questions[0]), ['id', 'prompt', 'options'])
+  await refused(RAVI, `insert into quiz_attempts (student_id, lesson_id, score, total) values ('${RAVI}', '${lesson.id}', 3, 3)`)
+
+  const keys = (await db.query('select id, answer from questions where lesson_id = $1', [lesson.id])).rows
+  const answers = Object.fromEntries(keys.map((q, i) => [q.id, i === 0 ? (q.answer + 1) % 4 : q.answer]))
+  const [{ submit_quiz: marked }] = await as(RAVI, 'select submit_quiz($1, $2)', [lesson.id, answers])
+  assert.equal(marked.score, 2)
+  assert.equal(marked.results.filter((r) => r.correct).length, 2)
+  const [{ submit_quiz: blank }] = await as(RAVI, 'select submit_quiz($1, $2)', [lesson.id, {}])
+  assert.equal(blank.score, 0)
+  await refused(PARENT, 'select submit_quiz($1, $2)', [lesson.id, {}])
+
+  await as(RAVI, `insert into completed_lessons (student_id, lesson_id) values ('${RAVI}', $1)`, [lesson.id])
+  const [{ my_progress: report }] = await as(RAVI, 'select my_progress()')
+  assert.equal(report.quiz_percent, 67, 'the best attempt counts')
+  assert.equal(report.lessons_completed, 1)
+  assert.deepEqual(report.courses, [{ title: 'Quadratic equations', done: 1, total: 3 }])
+})
+
+test('hidden courses and private notes stay private', async () => {
+  await as(ADMIN, "update courses set published = false where id = 'computers-python'")
+  assert.equal((await as(RAVI, "select * from lessons where course_id = 'computers-python'")).length, 0)
+  assert.equal((await as(RAVI, "select * from lesson_questions('python-loops')")).length, 0)
+  await as(RAVI, `insert into lesson_notes (student_id, lesson_id, body) values ('${RAVI}', 'ap-sum', 'Pair the ends')`)
+  assert.equal((await as(ADMIN, 'select * from lesson_notes')).length, 0)
+  assert.equal((await as(RAVI, "update courses set title = 'Mine' returning id")).length, 0)
+})
+
+test('only admins save lessons, and the quiz is replaced with the lesson', async () => {
+  const lesson = { id: 'ap-new', course_id: 'maths-10-progressions', chapter: 'Extra', title: 'More practice', minutes: 5, video: null, notes: '', position: 9, published: true }
+  const question = { prompt: 'What is 2 + 2?', options: ['3', '4'], answer: 1, why: 'Count on' }
+  await refused(RAVI, 'select admin_save_lesson($1, $2)', [lesson, JSON.stringify([question])])
+  await as(ADMIN, 'select admin_save_lesson($1, $2)', [lesson, JSON.stringify([question, question])])
+  await as(ADMIN, 'select admin_save_lesson($1, $2)', [{ ...lesson, title: 'Even more' }, JSON.stringify([question])])
+  assert.equal((await as(RAVI, "select * from lesson_questions('ap-new')")).length, 1)
+  assert.equal((await as(RAVI, "select title from lessons where id = 'ap-new'"))[0].title, 'Even more')
+})
+
 test('deleting an account removes everything about it', async () => {
   await as(ASHA, 'select delete_my_account()')
   for (const table of ['students', 'study_sessions', 'content_reports']) {

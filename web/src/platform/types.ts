@@ -1,0 +1,118 @@
+export type Role = "student" | "parent" | "admin";
+
+export type Me = {
+  id: string;
+  role: Role;
+  name: string;
+  userCode?: string;
+  level?: string;
+  onLeaderboard?: boolean;
+};
+
+export type Registration = {
+  fullName: string;
+  email: string;
+  parentName: string;
+  parentPhone: string;
+  password: string;
+  level: string;
+  parentAgreed: boolean;
+};
+
+export type LessonInfo = { id: string; chapter: string; title: string; minutes: number; hasVideo: boolean };
+export type Course = { id: string; title: string; subject: string; level: string; about: string; lessons: LessonInfo[] };
+export type Question = { id: string; prompt: string; options: string[] };
+export type Lesson = { id: string; video: string | null; notes: string; questions: Question[]; myNote: string };
+export type QuizResult = {
+  score: number;
+  total: number;
+  results: { id: string; answer: number; why: string; correct: boolean }[];
+};
+
+/** What this student has done: finished lessons, and the best quiz score for each lesson. */
+export type Done = { lessons: Set<string>; best: Map<string, { score: number; total: number }>; last: string | null };
+
+export type Session = {
+  id: string;
+  studentId: string;
+  subject: string;
+  /** ISO time. */
+  startedAt: string;
+  studiedMs: number;
+  timesLeft: number;
+};
+
+export type Report = {
+  studiedMs: number;
+  sessions: number;
+  timesLeft: number;
+  lessonsCompleted: number;
+  lessonsThisWeek: number;
+  /** Null until the first quiz. */
+  quizPercent: number | null;
+  days: { day: string; studiedMs: number }[];
+  subjects: { subject: string; studiedMs: number }[];
+  courses: { title: string; done: number; total: number }[];
+  quizzes: { lesson: string; subject: string; score: number; total: number }[];
+};
+
+export type Child = { id: string; name: string; approved: boolean; report: Report | null };
+export type LeaderboardRow = { place: number; name: string; studiedMs: number; isMe: boolean };
+
+export type LibraryLink = { id: string; title: string; description: string; url: string; source: string; checkedOn: string };
+export type Opportunity = {
+  id: string;
+  kind: "job" | "internship" | "scholarship";
+  title: string;
+  organisation: string;
+  eligibility: string;
+  fee: string;
+  deadline: string | null;
+  url: string;
+  checkedOn: string;
+};
+
+/** A problem whose message can be shown to the person as it is. */
+export class Problem extends Error {}
+
+/** Everything the portals need. The server version uses Supabase; the practice version uses this browser only. */
+export interface Platform {
+  readonly practice: boolean;
+  me(): Promise<Me | null>;
+  /** Creates the account, signs in and returns the new user ID. */
+  register(form: Registration): Promise<string>;
+  signInStudent(login: string, password: string): Promise<void>;
+  sendParentCode(phone: string): Promise<void>;
+  signInParent(phone: string, code: string): Promise<void>;
+  signOut(): Promise<void>;
+  deleteAccount(): Promise<void>;
+  setLevel(level: string): Promise<void>;
+
+  courses(): Promise<Course[]>;
+  lesson(id: string): Promise<Lesson>;
+  done(): Promise<Done>;
+  completeLesson(id: string): Promise<void>;
+  submitQuiz(lessonId: string, answers: Record<string, number>): Promise<QuizResult>;
+  saveNote(lessonId: string, body: string): Promise<void>;
+  addSession(session: Session): Promise<void>;
+
+  report(): Promise<Report>;
+  leaderboard(): Promise<LeaderboardRow[]>;
+  /** An empty name leaves the leaderboard. */
+  setLeaderboardName(name: string): Promise<void>;
+
+  children(): Promise<Child[]>;
+  approveChild(id: string): Promise<void>;
+
+  library(): Promise<LibraryLink[]>;
+  opportunities(): Promise<Opportunity[]>;
+  savedOpportunities(): Promise<Set<string>>;
+  setSaved(id: string, saved: boolean): Promise<void>;
+  reportLink(kind: "library" | "opportunity", id: string, reason: string): Promise<void>;
+}
+
+/** 98765 43210, 098765 43210 and +91 98765 43210 as 919876543210, or null when it is not an Indian mobile number. */
+export function mobileNumber(typed: string): string | null {
+  const digits = typed.replace(/\D/g, "").replace(/^(?:91|0)(?=\d{10}$)/, "");
+  return /^[6-9]\d{9}$/.test(digits) ? `91${digits}` : null;
+}

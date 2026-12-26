@@ -16,10 +16,9 @@ adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb install -r -t testapps/fakesocial/build/outputs/apk/debug/fakesocial-debug.apk
 
-# The setup screen, before anything is allowed.
+# The very first start, before anything is allowed.
 adb shell am start -W -n "$APP/.MainActivity"
-sleep 4
-adb exec-out screencap -p > "$OUT/setup.png"
+sleep 6
 
 adb shell appops set $APP GET_USAGE_STATS allow
 adb shell appops set $APP SYSTEM_ALERT_WINDOW allow

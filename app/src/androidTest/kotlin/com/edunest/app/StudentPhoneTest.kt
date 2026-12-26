@@ -3,58 +3,76 @@ package com.edunest.app
 import android.app.NotificationManager
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.edunest.focus.LockLevel
-import com.edunest.focus.LockRules
-import com.edunest.focus.Outcome
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
+import androidx.webkit.WebViewCompat
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import org.junit.runner.RunWith
 
-/** Runs on an emulator with the setup permissions already allowed. */
+/** Runs on an emulator with the setup permissions already allowed, with the practice version of the website inside. */
 @RunWith(AndroidJUnit4::class)
 class StudentPhoneTest {
     private val phone = Phone()
 
+    @get:Rule
+    val pictureOfFailure = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) = phone.screenshot("failure-${description.methodName}")
+    }
+
     @After
     fun tearDown() {
-        phone.endAnySession()
+        phone.endAnyLesson()
         phone.device.pressHome()
     }
 
-    private fun startSession(ms: Long = 30 * 60_000L, level: LockLevel = LockLevel.SOCIAL_AND_GAMES) =
-        phone.onMain { phone.focus.start("Maths", ms, level) }
+    private fun startLesson() = phone.onMain { phone.focus.start("Maths") }
 
     @Test
-    fun studentStartsASessionAndSocialAppIsLocked() {
+    fun openingALessonLocksTheSocialApp() {
+        val browser = WebViewCompat.getCurrentWebViewPackage(phone.context)?.versionName.orEmpty()
         phone.open(phone.context.packageName)
-        assertTrue(phone.sees("What are you studying?"))
+        if (browser.substringBefore('.').toInt() < 100) {
+            assertTrue(phone.sees("One update is needed"))
+            return
+        }
+        assertTrue(phone.sees("Learning with everything else switched off", 30_000))
+        phone.screenshot("landing")
+        phone.tap("Look around as a sample student")
+        assertTrue(phone.sees("Practice version"))
         phone.screenshot("home")
-        phone.tap("Start studying")
-        assertTrue(phone.sees("End session early"))
-        phone.screenshot("session")
+        assertNull("Nothing is locked outside a lesson", phone.focus.state.value.session)
+
+        phone.tap("Start the lesson")
+        assertTrue(phone.sees("Finish studying"))
+        Thread.sleep(4_000) // Time for the video player, which comes from the internet.
+        phone.screenshot("lesson")
+        assertNotNull("The lesson locks other apps", phone.focus.state.value.session)
 
         phone.device.pressHome()
         phone.open(SOCIAL_APP)
         assertTrue(phone.sees("Test social app is locked"))
         phone.screenshot("locked")
-
         phone.tap("Go to home screen")
         assertFalse(phone.sees("Endless feed", 2_000))
-
         phone.open(SOCIAL_APP)
         assertTrue("Opening it a second time must lock again", phone.sees("Test social app is locked"))
-        phone.tap("Back to studying")
-        phone.tap("End session early")
-        assertTrue(phone.sees("End this session?"))
-        phone.screenshot("end")
-        phone.tapExactly("End session")
-        assertTrue(phone.sees("What are you studying?"))
-        assertEquals(Outcome.ENDED_EARLY, phone.focus.state.value.history.first().outcome)
+
+        phone.tap("Back to the lesson")
+        assertTrue("The student is told that they left", phone.sees("You left the lesson"))
+        phone.tap("Finish studying")
+        assertTrue(phone.sees("Your other apps are open again"))
+        phone.screenshot("finished")
+        assertNull(phone.focus.state.value.session)
 
         phone.open(SOCIAL_APP)
         assertTrue("The app must open normally afterwards", phone.sees("Endless feed"))
@@ -62,71 +80,50 @@ class StudentPhoneTest {
     }
 
     @Test
-    fun appAlreadyOpenIsLockedWhenTheSessionStarts() {
+    fun appAlreadyOpenIsLockedWhenTheLessonStarts() {
         phone.open(SOCIAL_APP)
         assertTrue(phone.sees("Endless feed"))
-        startSession()
+        startLesson()
         assertTrue(phone.sees("Test social app is locked"))
     }
 
     @Test
-    fun youTubeStaysOpen() {
-        val youTube = LockRules.YOUTUBE.first()
+    fun youTubeAppIsLockedToo() {
+        val youTube = "com.google.android.youtube"
         assumeTrue(phone.context.packageManager.getLaunchIntentForPackage(youTube) != null)
-        startSession(level = LockLevel.EVERYTHING_ELSE)
+        startLesson()
         phone.open(youTube)
-        assertFalse(phone.sees("is locked", 4_000))
-        assertEquals(youTube, phone.device.currentPackageName)
-        phone.screenshot("youtube")
+        assertTrue(phone.sees("YouTube is locked"))
     }
 
     @Test
-    fun settingsStayOpenEvenAtTheStrictLevel() {
-        startSession(level = LockLevel.EVERYTHING_ELSE)
+    fun settingsStayOpen() {
+        startLesson()
         phone.device.executeShellCommand("am start -a ${Settings.ACTION_SETTINGS}")
         assertFalse(phone.sees("is locked", 4_000))
     }
 
     @Test
-    fun notificationsAreSilentOnlyDuringTheSession() {
+    fun notificationsAreSilentOnlyDuringTheLesson() {
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, phone.quietFilter)
-        startSession()
+        startLesson()
         Thread.sleep(1_500)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, phone.quietFilter)
-        phone.endAnySession()
+        phone.endAnyLesson()
         Thread.sleep(1_500)
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, phone.quietFilter)
     }
 
     @Test
-    fun sessionFinishesByItself() {
-        startSession(ms = 4_000)
-        Thread.sleep(6_000)
-        val state = phone.focus.state.value
-        assertNull(state.session)
-        assertEquals(Outcome.COMPLETED, state.history.first().outcome)
-        phone.open(SOCIAL_APP)
-        assertTrue(phone.sees("Endless feed"))
-    }
-
-    @Test
-    fun turningOffThePermissionIsRecorded() {
-        startSession()
+    fun turningOffThePermissionEndsTheLockAndSaysSo() {
+        startLesson()
         phone.device.executeShellCommand("appops set ${phone.context.packageName} SYSTEM_ALERT_WINDOW deny")
         Thread.sleep(3_000)
-        val state = phone.focus.state.value
+        val session = phone.focus.state.value.session
         phone.device.executeShellCommand("appops set ${phone.context.packageName} SYSTEM_ALERT_WINDOW allow")
-        assertNull(state.session)
-        assertEquals(Outcome.INTERRUPTED, state.history.first().outcome)
-    }
-
-    @Test
-    fun appsScreenListsTheSocialAppAsLocked() {
-        phone.open(phone.context.packageName)
-        assertTrue(phone.sees("What are you studying?"))
-        phone.tapExactly("Choose apps")
-        assertTrue(phone.sees("Test social app"))
-        phone.screenshot("apps")
-        phone.tap("Back")
+        assertNull(session)
+        phone.device.openNotification()
+        assertTrue(phone.device.wait(Until.hasObject(By.textContains("The app lock stopped")), WAIT_MS))
+        phone.device.pressBack()
     }
 }

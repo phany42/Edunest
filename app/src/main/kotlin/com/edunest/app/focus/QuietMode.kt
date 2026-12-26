@@ -5,7 +5,7 @@ import android.app.NotificationManager.Policy
 import android.content.Context
 import android.os.Build
 
-/** Hides notifications during a session. Calls, alarms and sound from YouTube still work. */
+/** Hides notifications during a lesson. Calls, alarms and the sound of the lesson still work. */
 class QuietMode(context: Context, private val store: FocusStore) {
     private val notifications = context.getSystemService(NotificationManager::class.java)
 

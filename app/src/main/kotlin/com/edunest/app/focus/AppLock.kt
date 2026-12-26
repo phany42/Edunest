@@ -7,7 +7,7 @@ interface AppLock {
     fun start(session: FocusSession)
 
     /** Called about twice a second while the session runs. */
-    fun check(session: FocusSession, remainingMs: Long)
+    fun check(session: FocusSession)
 
     fun stop(session: FocusSession)
 }

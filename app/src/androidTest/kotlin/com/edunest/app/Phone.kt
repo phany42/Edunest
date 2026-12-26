@@ -53,5 +53,5 @@ class Phone {
         device.executeShellCommand("screencap -p /data/local/tmp/shot-$name.png")
     }
 
-    fun endAnySession() = onMain { if (focus.state.value.session != null) focus.endEarly() }
+    fun endAnyLesson() = onMain { focus.stop() }
 }
