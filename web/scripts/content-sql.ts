@@ -3,7 +3,8 @@ import { writeFileSync } from "node:fs";
 import { careerExam } from "../src/content/careerExam.ts";
 import { colleges } from "../src/content/colleges.ts";
 import { courses } from "../src/content/courses.ts";
-import { scholarships } from "../src/content/links.ts";
+import { jobs, scholarships } from "../src/content/links.ts";
+import type { Opportunity } from "../src/platform/types.ts";
 
 const text = (value: string | null | undefined) => (value == null ? "null" : `'${value.replaceAll("'", "''")}'`);
 const list = (values: readonly string[]) => `array[${values.map(text).join(", ")}]::text[]`;
@@ -62,12 +63,16 @@ const openings = [
     })
     .join(",\n") + ";",
   "",
-  "insert into public.opportunities (kind, title, organisation, eligibility, fee, deadline, url, source_name, checked_on, region, stages, published_on, published) values",
-  scholarships
-    .map((o) => {
-      const facts = [o.kind, o.title, o.organisation, o.eligibility, o.fee, o.deadline, o.url, o.organisation, o.checkedOn, o.region].map(text);
-      return `    (${[...facts, list(o.stages), text(o.publishedOn)].join(", ")}, true)`;
-    })
-    .join(",\n") + ";",
+  ...listed(scholarships),
 ];
 migration("20261227130100_starting_colleges", openings, "colleges.ts and links.ts");
+migration("20261227140100_starting_jobs", listed(jobs), "links.ts");
+
+function listed(items: Opportunity[]) {
+  const columns = "kind, title, organisation, eligibility, fee, deadline, url, source_name, checked_on, region, sector, stages, published_on, published";
+  const rows = items.map((o) => {
+    const facts = [o.kind, o.title, o.organisation, o.eligibility, o.fee, o.deadline, o.url, o.organisation, o.checkedOn, o.region, o.sector];
+    return `    (${[...facts.map(text), list(o.stages), text(o.publishedOn)].join(", ")}, true)`;
+  });
+  return [`insert into public.opportunities (${columns}) values`, rows.join(",\n") + ";"];
+}

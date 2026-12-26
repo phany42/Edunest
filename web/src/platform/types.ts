@@ -119,6 +119,11 @@ export type Opportunity = {
   stages: string[];
   publishedOn: string;
 };
+/** What a student writes about themselves, for application letters. */
+export type Cv = { headline: string; education: string; skills: string; projects: string; about: string };
+export type ApplicationStatus = "applied" | "interview" | "selected" | "closed";
+/** `on` is the day it was sent. */
+export type Application = { opportunityId: string; status: ApplicationStatus; on: string };
 export type College = {
   id: string;
   name: string;
@@ -186,6 +191,13 @@ export interface Platform {
   opportunities(): Promise<Opportunity[]>;
   savedOpportunities(): Promise<Set<string>>;
   setSaved(id: string, saved: boolean): Promise<void>;
+  /** Null until the student has written one. */
+  cv(): Promise<Cv | null>;
+  saveCv(cv: Cv): Promise<void>;
+  /** Newest first. */
+  applications(): Promise<Application[]>;
+  /** Null removes it. */
+  setApplication(opportunityId: string, status: ApplicationStatus | null): Promise<void>;
   reportLink(kind: "library" | "opportunity", id: string, reason: string): Promise<void>;
 }
 

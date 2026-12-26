@@ -1,9 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ExamSubject, Marks } from "../career/suggest";
 import {
+  type Application,
   type CareerResult,
   type Child,
   type College,
+  type Cv,
   type Domain,
   type LibraryLink,
   type Opportunity,
@@ -302,6 +304,19 @@ export function remotePlatform(client: SupabaseClient, url: string, key: string)
       const row = { student_id: (await user()).id, opportunity_id: id };
       const table = client.from("saved_opportunities");
       await ask(saved ? table.upsert(row, { ignoreDuplicates: true }) : table.delete().match(row));
+    },
+    cv: () => ask<Cv | null>(client.from("student_cvs").select("headline, education, skills, projects, about").maybeSingle()),
+    async saveCv(cv) {
+      await ask(client.from("student_cvs").upsert({ ...cv, student_id: (await user()).id }));
+    },
+    applications: () =>
+      ask<Application[]>(
+        client.from("applications").select("opportunityId:opportunity_id, status, on:applied_on").order("applied_on", { ascending: false }),
+      ),
+    async setApplication(opportunityId, status) {
+      const row = { student_id: (await user()).id, opportunity_id: opportunityId };
+      const table = client.from("applications");
+      await ask(status ? table.upsert({ ...row, status }) : table.delete().match(row));
     },
     async reportLink(kind, id, reason) {
       await ask(client.from("content_reports").insert({ [kind === "library" ? "resource_id" : "opportunity_id"]: id, reason }));

@@ -20,7 +20,7 @@ export const library: LibraryLink[] = [
   checkedOn: "2026-12-26",
 }));
 
-type Listed = Omit<Opportunity, "id" | "fee" | "checkedOn" | "publishedOn">;
+type Listed = Omit<Opportunity, "id" | "fee" | "checkedOn" | "publishedOn"> & { fee?: string; publishedOn?: string };
 const nsp = "https://scholarships.gov.in/";
 
 /** Added by the migration that also adds colleges. Run `npm run content` after a change. */
@@ -92,7 +92,38 @@ export const scholarships: Opportunity[] = (
   ] as Omit<Listed, "kind" | "sector">[]
 ).map((item) => listed({ ...item, kind: "scholarship", sector: null }));
 
+/** Added by a migration of their own. Each was read on its official page on the day in `checkedOn`. */
+export const jobs: Opportunity[] = [
+  listed({
+    kind: "job",
+    sector: "government",
+    title: "235 technical posts in Telangana",
+    organisation: "Telangana Public Service Commission",
+    eligibility: "Notification 08/G/MS/2026. Age 18 to 44. Read the notification for the education each post needs, and the fee.",
+    deadline: "2027-01-20",
+    url: "https://websitenew.tgpsc.gov.in/directRecruitment",
+    region: "Telangana",
+    stages: ["Diploma", "Graduate"],
+    fee: "",
+    publishedOn: "2026-12-23",
+  }),
+  listed({
+    kind: "job",
+    sector: "government",
+    title: "Assistant Manager, Grade A",
+    organisation: "NABARD",
+    eligibility: "General, Rajbhasha, and protocol and security posts. Read the notification for the education needed, and the fee.",
+    deadline: "2027-01-11",
+    url: "https://ibpsreg.ibps.in/nabrdamdec26/",
+    region: "All India",
+    stages: ["Graduate"],
+    fee: "",
+    publishedOn: "2026-12-23",
+  }),
+];
+
 export const opportunities: Opportunity[] = [
+  ...jobs,
   ...scholarships,
   ...(
     [
@@ -122,5 +153,5 @@ export const opportunities: Opportunity[] = [
 ];
 
 function listed(item: Listed): Opportunity {
-  return { ...item, id: item.title, fee: "Free", checkedOn: "2026-12-26", publishedOn: "2026-12-26" };
+  return { fee: "Free", publishedOn: "2026-12-26", ...item, id: item.title, checkedOn: "2026-12-26" };
 }

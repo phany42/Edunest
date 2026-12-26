@@ -1,6 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
+import { newGovernmentJobs } from "../src/career/jobs";
+import { letterFor } from "../src/career/letter";
 import { examSubjects, suggest } from "../src/career/suggest";
 import { careerExam } from "../src/content/careerExam";
+import type { Opportunity } from "../src/platform/types";
+import { startStudying } from "./journey";
 import { asSampleStudent } from "./phone";
 
 const marks = (Maths: number, Physics: number, Chemistry: number, Biology: number, Commerce = 50, Social = 50) => ({
@@ -103,7 +107,7 @@ test("scholarships filter by region", async ({ page }) => {
   await page.goto("/#/career/openings/scholarship");
   const names = page.locator(".links h2");
   await expect(names.filter({ hasText: "Telangana ePASS" })).toBeVisible();
-  await page.getByRole("group", { name: "Region" }).getByRole("button", { name: "Andhra Pradesh" }).click();
+  await page.getByLabel("Region").selectOption("Andhra Pradesh");
   await expect(names.filter({ hasText: "Jnanabhumi" })).toBeVisible();
   await expect(names.filter({ hasText: "Telangana ePASS" })).toHaveCount(0);
   // What is open to all of India is open to a student of Andhra Pradesh too.
@@ -120,4 +124,96 @@ test("every outside fact shows its source and date", async ({ page }) => {
       await expect(item.getByRole("link").first()).toHaveAttribute("href", /^https:/);
     }
   }
+});
+
+test("the popup holds only new government jobs that are still open", () => {
+  const job = (id: string, publishedOn: string, deadline: string | null, sector = "government") =>
+    ({ id, kind: "job", sector, publishedOn, deadline }) as Opportunity;
+  const found = newGovernmentJobs(
+    [
+      job("new", "2026-12-26", null),
+      job("old", "2026-12-20", null),
+      job("late", "2026-12-26", "2026-12-25"),
+      job("last day", "2026-12-26", "2026-12-26"),
+      job("private", "2026-12-26", null, "private"),
+      job("tomorrow", "2026-12-27", null),
+    ],
+    "2026-12-25",
+    "2026-12-26",
+  );
+  expect(found.map((j) => j.id)).toEqual(["new", "last day"]);
+});
+
+test("the popup shows once a day and never during study mode", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-26T10:00:00+05:30") });
+  await asSampleStudent(page);
+  const popup = page.getByRole("dialog", { name: "New government jobs" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(popup, "not on the very first day").toBeHidden();
+
+  await page.clock.setSystemTime(new Date("2026-12-27T10:00:00+05:30"));
+  await page.goto("/#/play/quiz");
+  await startStudying(page);
+  await page.goto("/#/home");
+  await expect(popup).toBeHidden();
+  await page.evaluate(() => localStorage.removeItem("edunest.study.v1"));
+  await page.reload();
+  await expect(popup).toBeVisible();
+  await expect(popup.getByText("235 technical posts in Telangana")).toBeVisible();
+  await popup.getByRole("button", { name: "Close" }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(popup).toBeHidden();
+
+  // The next day has nothing new, so nothing pops up.
+  await page.clock.setSystemTime(new Date("2026-12-28T10:00:00+05:30"));
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(popup).toBeHidden();
+});
+
+test("a letter names the opening and uses only what the student wrote", () => {
+  const opening = { title: "Lab assistant", organisation: "City Lab" } as Opportunity;
+  const cv = { headline: "B.Sc. student", education: "", skills: "Excel", projects: "", about: "" };
+  const letter = letterFor("Asha Rao", cv, opening);
+  for (const text of ["Lab assistant", "City Lab", "Asha Rao", "B.Sc. student", "Excel"]) expect(letter).toContain(text);
+  expect(letter).not.toMatch(/projects|undefined|education/i);
+});
+
+test('applying copies the letter, opens the official site and asks "Did you apply?"', async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await context.route(/tgpsc|nabard|ibps/, (route) => route.fulfill({ contentType: "text/html", body: "official" }));
+  await asSampleStudent(page);
+  await page.goto("/#/career/openings/government");
+  await page.getByRole("listitem").filter({ hasText: "235 technical posts in Telangana" }).getByRole("link", { name: "Prepare my application" }).click();
+  // The first time asks for the profile that every letter uses.
+  await page.getByLabel("What you are").fill("B.Tech. graduate in civil engineering");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByLabel("Your letter")).toHaveValue(/civil engineering/);
+  const opened = context.waitForEvent("page");
+  await page.getByRole("link", { name: "Copy the letter and open the official site" }).click();
+  expect((await opened).url()).toMatch(/^https:/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Asha Rao");
+  await expect(page.getByRole("heading", { name: "Did you apply?" })).toBeVisible();
+  await page.getByRole("button", { name: "Yes, I applied" }).click();
+  await expect(page.getByRole("heading", { name: "My applications" })).toBeVisible();
+  await expect(page.getByText("235 technical posts in Telangana")).toBeVisible();
+});
+
+test("applications can be followed", async ({ page }) => {
+  await asSampleStudent(page);
+  await page.evaluate(() => {
+    const store = JSON.parse(localStorage["edunest.practice.v1"]);
+    store.students[0].applications = [{ opportunityId: "National Career Service", status: "applied", on: "2026-12-20" }];
+    localStorage["edunest.practice.v1"] = JSON.stringify(store);
+  });
+  await page.goto("/#/career/applications");
+  const mine = page.getByRole("listitem").filter({ hasText: "National Career Service" });
+  await expect(mine.getByText("20 Dec 2026")).toBeVisible();
+  await mine.getByLabel("Status").selectOption("interview");
+  await expect(mine.getByLabel("Status")).toBeEnabled();
+  await page.reload();
+  await expect(mine.getByLabel("Status")).toHaveValue("interview");
+  await mine.getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText("Nothing here yet")).toBeVisible();
 });

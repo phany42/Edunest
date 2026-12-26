@@ -6,6 +6,7 @@ import type { Me, Report } from "../platform/types";
 import { Alert, Loaded, useAction } from "../ui";
 import { useLoad } from "../useLoad";
 import { chooseNext, finishedIn, type Learning, nextIn, Shelf } from "./courses";
+import { JobPopup } from "./JobPopup";
 import { levels } from "./SignIn";
 
 const greeting = () => {
@@ -45,6 +46,7 @@ export function Home({ me, courses, done, onChanged }: { me: Me; onChanged: () =
         <p>You have finished every lesson here. New ones will show up on this page.</p>
       )}
       <Areas />
+      <JobPopup />
       <Loaded from={week}>{(report: Report) => <Week report={report} />}</Loaded>
       {started.length > 0 && <Shelf title="Also in progress" courses={started} done={done} />}
     </>

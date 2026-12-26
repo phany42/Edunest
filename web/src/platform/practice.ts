@@ -3,7 +3,7 @@ import { courses as content } from "../content/courses";
 import { library, opportunities } from "../content/links";
 import { careerQuestions, markCareerExam } from "./practice/career";
 import { type Answer, finishRound, indianDay, myRank, ranks, remember, startRound, streak, strengthen } from "./practice/play";
-import { type CareerResult, type Platform, Problem, type Report, type Session, type StudyTime } from "./types";
+import { type Application, type CareerResult, type Cv, type Platform, Problem, type Report, type Session, type StudyTime } from "./types";
 
 /** The code that every parent uses in the practice version, because it cannot send an SMS. */
 export const PRACTICE_CODE = "123456";
@@ -29,6 +29,8 @@ type Student = {
   answers: Answer[];
   round: { id: string; items: string[] } | null;
   career: CareerResult | null;
+  cv: Cv | null;
+  applications: Application[];
 };
 type Store = { students: Student[]; signedIn: { role: "student" | "parent"; id: string } | null };
 
@@ -45,6 +47,8 @@ function read(): Store {
     student.answers ??= [];
     student.round ??= null;
     student.career ??= null;
+    student.cv ??= null;
+    student.applications ??= [];
   }
   return store;
 }
@@ -149,6 +153,8 @@ function sampleStudent(): Student {
     answers: [],
     round: null,
     career: null,
+    cv: null,
+    applications: [],
   };
   for (const { lesson, score, total, at } of sample.attempts) {
     for (let i = 0; i < total; i++) remember(sample, `${lesson}:${i}`, i < score, at);
@@ -219,6 +225,8 @@ export function practicePlatform(): PracticePlatform {
         answers: [],
         round: null,
         career: null,
+        cv: null,
+        applications: [],
       };
       store.students.push(made);
       store.signedIn = { role: "student", id: made.id };
@@ -357,6 +365,18 @@ export function practicePlatform(): PracticePlatform {
     },
     async setSaved(id, saved) {
       change((s) => (s.saved = saved ? [...new Set([...s.saved, id])] : s.saved.filter((x) => x !== id)));
+    },
+    cv: async () => student(read()).cv,
+    async saveCv(cv) {
+      change((s) => (s.cv = cv));
+    },
+    applications: async () => student(read()).applications.toSorted((a, b) => b.on.localeCompare(a.on)),
+    async setApplication(opportunityId, status) {
+      change((s) => {
+        const on = s.applications.find((a) => a.opportunityId === opportunityId)?.on ?? indianDay(Date.now());
+        s.applications = s.applications.filter((a) => a.opportunityId !== opportunityId);
+        if (status) s.applications.push({ opportunityId, status, on });
+      });
     },
     async reportLink() {},
   };

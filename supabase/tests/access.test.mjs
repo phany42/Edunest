@@ -383,6 +383,22 @@ test('openings say where they are for, and every link is safe', async () => {
   await assert.rejects(as(ADMIN, "update opportunities set sector = 'secret'"), 'an unknown sector')
 })
 
+test('a profile and applications are read by their student only', async () => {
+  const [{ id: opening }] = await as(QUIET, 'select id from opportunities limit 1')
+  await as(QUIET, "insert into student_cvs (student_id, headline) values ($1, 'B.Sc. student')", [QUIET])
+  await as(QUIET, "insert into applications (student_id, opportunity_id, status) values ($1, $2, 'applied')", [QUIET, opening])
+  await as(QUIET, "update applications set status = 'interview'")
+  await assert.rejects(as(QUIET, "update applications set status = 'winning'"), 'an unknown status')
+  await refused(RAVI, "insert into student_cvs (student_id, headline) values ($1, 'x')", [QUIET])
+  await db.exec(`insert into parent_links (parent_id, student_id) values ('${PARENT}', '${QUIET}')`)
+  for (const table of ['student_cvs', 'applications']) {
+    assert.equal((await as(QUIET, `select * from ${table}`)).length, 1)
+    for (const other of [RAVI, PARENT, ADMIN]) assert.equal((await as(other, `select * from ${table}`)).length, 0)
+    await refused(null, `select * from ${table}`)
+  }
+  await db.exec(`delete from parent_links where student_id = '${QUIET}'`)
+})
+
 test('deleting an account removes everything about it', async () => {
   await as(ASHA, 'select delete_my_account()')
   for (const table of ['students', 'study_sessions', 'study_times', 'content_reports']) {

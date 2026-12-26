@@ -14,18 +14,23 @@ const kinds = [
   ["all", "Everything"],
   ["scholarship", "Scholarships"],
   ["internship", "Internships"],
-  ["job", "Jobs"],
+  ["government", "Government jobs"],
+  ["job", "Other jobs"],
   ["saved", "Saved"],
 ] as const;
 
-const states = ["Andhra Pradesh", "Telangana"];
-const regions = [["all", "All regions"], ...states.map((s) => [s, s] as const)] as const;
+const regions = ["Andhra Pradesh", "Telangana"];
+const stages = ["School", "Diploma", "Degree", "Graduate"];
+type Kind = (typeof kinds)[number][0];
+
+const kindOf = (o: Opportunity): Kind => (o.kind === "job" && o.sector === "government" ? "government" : o.kind);
 
 /** `start` is the kind to show first, from the address. */
 export function Openings({ start }: { start?: string }) {
   const loaded = useLoad(loadOpportunities);
   const [kind, setKind] = useState(() => kinds.find(([name]) => name === start)?.[0] ?? "all");
-  const [region, setRegion] = useState<string>("all");
+  const [region, setRegion] = useState("");
+  const [stage, setStage] = useState("");
   const { problem, run } = useAction();
   const day = today();
   return (
@@ -33,15 +38,19 @@ export function Openings({ start }: { start?: string }) {
       <h1>Scholarships, internships and jobs</h1>
       <p>Never pay, and never share an OTP, password or bank details, to apply.</p>
       <Pills label="Type" options={kinds} value={kind} onChange={setKind} />
-      <Pills label="Region" options={regions} value={region} onChange={setRegion} />
+      <div className="narrow">
+        <Choice label="Region" all="All regions" options={regions} value={region} onChange={setRegion} />
+        <Choice label="For" all="Everyone" options={stages} value={stage} onChange={setStage} />
+      </div>
       <Alert>{problem}</Alert>
       <Loaded from={loaded}>
         {({ items, saved }) => {
           const shown = items.filter((o: Opportunity) => {
             // What is open to all of India is open to a student of each state too.
-            if (region !== "all" && ![region, "All India"].includes(o.region)) return false;
+            if (region && ![region, "All India"].includes(o.region)) return false;
+            if (stage && o.stages.length > 0 && !o.stages.includes(stage)) return false;
             if (kind === "saved") return saved.has(o.id);
-            return (kind === "all" || o.kind === kind) && (!o.deadline || o.deadline >= day);
+            return (kind === "all" || kindOf(o) === kind) && (!o.deadline || o.deadline >= day);
           });
           if (shown.length === 0) return <p>{kind === "saved" ? "Nothing saved yet." : "Nothing here right now."}</p>;
           return (
@@ -74,6 +83,7 @@ export function Openings({ start }: { start?: string }) {
                     >
                       {saved.has(item.id) ? "Saved" : "Save"}
                     </button>
+                    {item.kind !== "scholarship" && <a href={`#/career/apply/${encodeURIComponent(item.id)}`}>Prepare my application</a>}
                     <ReportLink kind="opportunity" id={item.id} />
                   </div>
                 </li>
@@ -83,5 +93,19 @@ export function Openings({ start }: { start?: string }) {
         }}
       </Loaded>
     </>
+  );
+}
+
+function Choice(props: { label: string; all: string; options: string[]; value: string; onChange: (value: string) => void }) {
+  return (
+    <label>
+      {props.label}
+      <select value={props.value} onChange={(e) => props.onChange(e.target.value)}>
+        <option value="">{props.all}</option>
+        {props.options.map((option) => (
+          <option key={option}>{option}</option>
+        ))}
+      </select>
+    </label>
   );
 }

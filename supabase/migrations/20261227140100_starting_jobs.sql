@@ -1,0 +1,5 @@
+-- Made by web/scripts/content-sql.ts from web/src/content/links.ts. Do not edit by hand.
+
+insert into public.opportunities (kind, title, organisation, eligibility, fee, deadline, url, source_name, checked_on, region, sector, stages, published_on, published) values
+    ('job', '235 technical posts in Telangana', 'Telangana Public Service Commission', 'Notification 08/G/MS/2026. Age 18 to 44. Read the notification for the education each post needs, and the fee.', '', '2027-01-20', 'https://websitenew.tgpsc.gov.in/directRecruitment', 'Telangana Public Service Commission', '2026-12-26', 'Telangana', 'government', array['Diploma', 'Graduate']::text[], '2026-12-23', true),
+    ('job', 'Assistant Manager, Grade A', 'NABARD', 'General, Rajbhasha, and protocol and security posts. Read the notification for the education needed, and the fee.', '', '2027-01-11', 'https://ibpsreg.ibps.in/nabrdamdec26/', 'NABARD', '2026-12-26', 'All India', 'government', array['Graduate']::text[], '2026-12-23', true);

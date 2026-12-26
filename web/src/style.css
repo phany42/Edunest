@@ -1483,3 +1483,28 @@ fieldset.question {
 section > .links {
   margin-top: 14px;
 }
+.narrow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: 14px;
+}
+.letter {
+  max-width: 720px;
+}
+.did-apply {
+  padding: 22px;
+  background: var(--lagoon);
+  border-radius: 14px;
+}
+.jobs ul {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 22px;
+  list-style: none;
+}
+.jobs li {
+  display: grid;
+}
+.jobs span {
+  color: var(--slate);
+}

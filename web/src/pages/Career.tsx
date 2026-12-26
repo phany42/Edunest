@@ -4,6 +4,7 @@ import { platform } from "../platform";
 import type { Me } from "../platform/types";
 import { Loaded } from "../ui";
 import { useLoad } from "../useLoad";
+import { Applications, Apply, CvPage } from "./Applications";
 import { CareerExam, CareerResult } from "./CareerExam";
 import { Openings } from "./Openings";
 import { OtherPaths, PathPage } from "./Path";
@@ -13,6 +14,9 @@ export function Career({ me, parts }: { me: Me; parts: string[] }) {
   if (page === "exam") return <CareerExam me={me} />;
   if (page === "result") return <CareerResult />;
   if (page === "openings") return <Openings key={name} start={name} />;
+  if (page === "apply") return <Apply me={me} id={decodeURIComponent(name ?? "")} />;
+  if (page === "profile") return <CvPage />;
+  if (page === "applications") return <Applications />;
   if (page === "paths") return streams.includes(name as Stream) ? <PathPage stream={name as Stream} /> : <OtherPaths />;
   return <Guidance />;
 }
@@ -65,6 +69,10 @@ function Guidance() {
             See what is open
           </a>
         </p>
+        <div className="actions">
+          <a href="#/career/applications">My applications</a>
+          <a href="#/career/profile">My application profile</a>
+        </div>
       </section>
     </>
   );
